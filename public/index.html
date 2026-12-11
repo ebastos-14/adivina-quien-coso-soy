@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
+
     <meta charset="UTF-8">
 
     <meta
@@ -14,384 +16,489 @@
         rel="stylesheet"
         href="/css/style.css"
     >
+
 </head>
 
 <body>
 
-    <main class="container">
-
-        <!-- =========================
-             INICIO
-        ========================== -->
-
-        <section id="homeView" class="view">
-
-            <h1>Adivina Quien Coso Soy</h1>
-
-            <div class="card">
-
-                <h2>Jugador</h2>
-
-                <label for="playerName">
-                    Nombre
-                </label>
-
-                <input
-                    id="playerName"
-                    type="text"
-                    maxlength="20"
-                    autocomplete="off"
-                    placeholder="Tu nombre"
-                >
-
-                <button id="saveNameButton">
-                    Guardar
-                </button>
-
-                <p id="savedName" class="status-text"></p>
-
-            </div>
-
-            <div class="home-buttons">
-
-                <button
-                    id="createRoomButton"
-                    disabled
-                >
-                    Crear sala
-                </button>
-
-                <button
-                    id="joinRoomButton"
-                    disabled
-                >
-                    Unirse a sala
-                </button>
-
-            </div>
-
-            <p id="serverStatus" class="status-text">
-                Conectando...
-            </p>
-
-        </section>
+<main class="container">
 
 
-        <!-- =========================
-             CREAR SALA
-        ========================== -->
+    <!-- =========================
+         INICIO
+    ========================== -->
 
-        <section
-            id="createRoomView"
-            class="view hidden"
+    <section
+        id="homeView"
+        class="view"
+    >
+
+        <h1>
+            Adivina Quien Coso Soy
+        </h1>
+
+        <div class="card">
+
+            <h2>
+                Jugador
+            </h2>
+
+            <label for="playerName">
+                Nombre
+            </label>
+
+            <input
+                id="playerName"
+                type="text"
+                maxlength="20"
+                autocomplete="off"
+                placeholder="Tu nombre"
+            >
+
+            <button id="saveNameButton">
+                Guardar
+            </button>
+
+            <p
+                id="savedName"
+                class="status-text"
+            ></p>
+
+        </div>
+
+
+        <div class="home-buttons">
+
+            <button
+                id="createRoomButton"
+                disabled
+            >
+                Crear sala
+            </button>
+
+            <button
+                id="joinRoomButton"
+                disabled
+            >
+                Unirse a sala
+            </button>
+
+        </div>
+
+
+        <p
+            id="serverStatus"
+            class="status-text"
         >
+            Conectando...
+        </p>
 
-            <div class="card">
+    </section>
 
-                <h2>Crear sala</h2>
 
-                <label for="roomName">
-                    Nombre de la sala
-                </label>
+    <!-- =========================
+         CREAR SALA
+    ========================== -->
 
-                <input
-                    id="roomName"
-                    type="text"
-                    maxlength="30"
-                    autocomplete="off"
-                    placeholder="Mi sala"
+    <section
+        id="createRoomView"
+        class="view hidden"
+    >
+
+        <div class="card">
+
+            <h2>
+                Crear sala
+            </h2>
+
+            <label for="roomName">
+                Nombre de la sala
+            </label>
+
+            <input
+                id="roomName"
+                type="text"
+                maxlength="30"
+                autocomplete="off"
+                placeholder="Mi sala"
+            >
+
+
+            <label for="roomType">
+                Tipo de sala
+            </label>
+
+            <select id="roomType">
+
+                <option value="public">
+                    Pública
+                </option>
+
+                <option value="private">
+                    Privada
+                </option>
+
+            </select>
+
+
+            <label for="maxPlayers">
+                Máximo de jugadores
+            </label>
+
+            <select id="maxPlayers">
+
+                <option value="2">
+                    2 jugadores
+                </option>
+
+                <option value="3">
+                    3 jugadores
+                </option>
+
+                <option value="4">
+                    4 jugadores
+                </option>
+
+                <option value="5">
+                    5 jugadores
+                </option>
+
+                <option
+                    value="6"
+                    selected
                 >
+                    6 jugadores
+                </option>
 
-                <label for="roomType">
-                    Tipo de sala
-                </label>
+            </select>
 
-                <select id="roomType">
-                    <option value="public">
+
+            <div class="button-row">
+
+                <button
+                    id="confirmCreateRoomButton"
+                >
+                    Crear
+                </button>
+
+                <button
+                    id="cancelCreateRoomButton"
+                    class="secondary"
+                >
+                    Cancelar
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         LISTA DE SALAS
+    ========================== -->
+
+    <section
+        id="roomListView"
+        class="view hidden"
+    >
+
+        <div class="card">
+
+            <h2>
+                Salas públicas
+            </h2>
+
+            <div id="roomList">
+
+                <p class="status-text">
+                    Buscando salas...
+                </p>
+
+            </div>
+
+
+            <div class="button-row">
+
+                <button
+                    id="refreshRoomsButton"
+                    class="secondary"
+                >
+                    Actualizar
+                </button>
+
+                <button
+                    id="joinPrivateFromListButton"
+                >
+                    Código privado
+                </button>
+
+                <button
+                    id="backFromRoomListButton"
+                    class="secondary"
+                >
+                    Volver
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         SALA PRIVADA
+    ========================== -->
+
+    <section
+        id="privateRoomView"
+        class="view hidden"
+    >
+
+        <div class="card">
+
+            <h2>
+                Unirse a sala privada
+            </h2>
+
+            <label for="privateRoomCode">
+                Código
+            </label>
+
+            <input
+                id="privateRoomCode"
+                type="text"
+                maxlength="6"
+                autocomplete="off"
+                placeholder="ABC123"
+            >
+
+
+            <div class="button-row">
+
+                <button
+                    id="confirmPrivateJoinButton"
+                >
+                    Solicitar entrada
+                </button>
+
+                <button
+                    id="cancelPrivateJoinButton"
+                    class="secondary"
+                >
+                    Cancelar
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =========================
+         LOBBY
+    ========================== -->
+
+    <section
+        id="roomView"
+        class="view hidden"
+    >
+
+        <div class="card room-card">
+
+
+            <!-- INFORMACIÓN -->
+
+            <div class="room-header">
+
+                <div>
+
+                    <h2 id="currentRoomName">
+                        Sala
+                    </h2>
+
+                    <p id="currentRoomType">
                         Pública
-                    </option>
-
-                    <option value="private">
-                        Privada
-                    </option>
-                </select>
-
-                <label for="maxPlayers">
-                    Máximo de jugadores
-                </label>
-
-                <select id="maxPlayers">
-
-                    <option value="2">
-                        2 jugadores
-                    </option>
-
-                    <option value="3">
-                        3 jugadores
-                    </option>
-
-                    <option value="4">
-                        4 jugadores
-                    </option>
-
-                    <option value="5">
-                        5 jugadores
-                    </option>
-
-                    <option value="6" selected>
-                        6 jugadores
-                    </option>
-
-                </select>
-
-                <div class="button-row">
-
-                    <button id="confirmCreateRoomButton">
-                        Crear
-                    </button>
-
-                    <button
-                        id="cancelCreateRoomButton"
-                        class="secondary"
-                    >
-                        Cancelar
-                    </button>
-
-                </div>
-
-            </div>
-
-        </section>
-
-
-        <!-- =========================
-             LISTA DE SALAS
-        ========================== -->
-
-        <section
-            id="roomListView"
-            class="view hidden"
-        >
-
-            <div class="card">
-
-                <h2>Salas públicas</h2>
-
-                <div id="roomList">
-                    <p class="status-text">
-                        Buscando salas...
                     </p>
+
                 </div>
 
-                <div class="button-row">
 
-                    <button
-                        id="refreshRoomsButton"
-                        class="secondary"
-                    >
-                        Actualizar
-                    </button>
+                <div class="room-code-box">
 
-                    <button
-                        id="joinPrivateFromListButton"
-                    >
-                        Código privado
-                    </button>
+                    <span>
+                        Código
+                    </span>
 
-                    <button
-                        id="backFromRoomListButton"
-                        class="secondary"
-                    >
-                        Volver
-                    </button>
+                    <strong id="currentRoomCode">
+                        ------
+                    </strong>
 
                 </div>
 
             </div>
 
-        </section>
+
+            <!-- INFORMACIÓN DE SALA -->
+
+            <div class="room-info">
+
+                <div class="info-item">
+
+                    <span>
+                        Jugadores
+                    </span>
+
+                    <strong id="roomPlayerCount">
+                        0/6
+                    </strong>
+
+                </div>
 
 
-        <!-- =========================
-             UNIRSE A PRIVADA
-        ========================== -->
+                <div class="info-item">
 
-        <section
-            id="privateRoomView"
-            class="view hidden"
-        >
+                    <span>
+                        Estado
+                    </span>
 
-            <div class="card">
-
-                <h2>Unirse a sala privada</h2>
-
-                <label for="privateRoomCode">
-                    Código
-                </label>
-
-                <input
-                    id="privateRoomCode"
-                    type="text"
-                    maxlength="6"
-                    autocomplete="off"
-                    placeholder="ABC123"
-                >
-
-                <div class="button-row">
-
-                    <button id="confirmPrivateJoinButton">
-                        Unirse
-                    </button>
-
-                    <button
-                        id="cancelPrivateJoinButton"
-                        class="secondary"
-                    >
-                        Cancelar
-                    </button>
+                    <strong>
+                        Lobby
+                    </strong>
 
                 </div>
 
             </div>
 
-        </section>
+
+            <!-- =========================
+                 COLA DE SOLICITUDES
+            ========================== -->
+
+            <div
+                id="queueSection"
+                class="queue-section hidden"
+            >
+
+                <div class="section-title-row">
+
+                    <h3>
+                        Solicitudes
+                    </h3>
+
+                    <span
+                        id="queueCount"
+                        class="queue-count"
+                    >
+                        0
+                    </span>
+
+                </div>
 
 
-        <!-- =========================
-             LOBBY / SALA
-        ========================== -->
+                <div id="queueList">
 
-        <section
-            id="roomView"
-            class="view hidden"
-        >
+                    <p class="status-text">
+                        No hay solicitudes.
+                    </p>
 
-            <div class="card room-card">
+                </div>
 
-                <div class="room-header">
+            </div>
 
-                    <div>
-                        <h2 id="currentRoomName">
-                            Sala
-                        </h2>
 
-                        <p id="currentRoomType">
-                            Pública
+            <!-- =========================
+                 JUGADORES
+            ========================== -->
+
+            <div class="players-section">
+
+                <h3>
+                    Jugadores
+                </h3>
+
+
+                <div class="players-table">
+
+                    <div class="players-table-header">
+
+                        <span>
+                            Jugador
+                        </span>
+
+                        <span>
+                            Partida
+                        </span>
+
+                        <span>
+                            Total
+                        </span>
+
+                        <span>
+                            Acción
+                        </span>
+
+                    </div>
+
+
+                    <div id="playersList">
+
+                        <p class="status-text">
+                            Esperando jugadores...
                         </p>
-                    </div>
-
-                    <div class="room-code-box">
-
-                        <span>Código</span>
-
-                        <strong id="currentRoomCode">
-                            ------
-                        </strong>
 
                     </div>
-
-                </div>
-
-
-                <div class="room-info">
-
-                    <div class="info-item">
-
-                        <span>
-                            Jugadores
-                        </span>
-
-                        <strong id="roomPlayerCount">
-                            0/6
-                        </strong>
-
-                    </div>
-
-                    <div class="info-item">
-
-                        <span>
-                            Estado
-                        </span>
-
-                        <strong>
-                            Lobby
-                        </strong>
-
-                    </div>
-
-                </div>
-
-
-                <!-- =========================
-                     TABLA DE JUGADORES
-                ========================== -->
-
-                <div class="players-section">
-
-                    <h3>Jugadores</h3>
-
-                    <div class="players-table">
-
-                        <div class="players-table-header">
-
-                            <span>
-                                Jugador
-                            </span>
-
-                            <span>
-                                Partida
-                            </span>
-
-                            <span>
-                                Total
-                            </span>
-
-                        </div>
-
-                        <div id="playersList">
-
-                            <p class="status-text">
-                                Esperando jugadores...
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </div>
-
-
-                <!-- =========================
-                     CONTROLES
-                ========================== -->
-
-                <div class="room-actions">
-
-                    <button
-                        id="closeRoomButton"
-                        class="danger hidden"
-                    >
-                        Cerrar sala
-                    </button>
-
-                    <button
-                        id="leaveRoomButton"
-                        class="secondary hidden"
-                    >
-                        Salir de sala
-                    </button>
 
                 </div>
 
             </div>
 
-        </section>
 
-    </main>
+            <!-- =========================
+                 ACCIONES
+            ========================== -->
+
+            <div class="room-actions">
+
+                <button
+                    id="closeRoomButton"
+                    class="danger hidden"
+                >
+                    Cerrar sala
+                </button>
 
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/app.js"></script>
+                <button
+                    id="leaveRoomButton"
+                    class="secondary hidden"
+                >
+                    Salir de sala
+                </button>
+
+
+                <button
+                    id="cancelQueueButton"
+                    class="secondary hidden"
+                >
+                    Cancelar solicitud
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="/js/app.js"></script>
 
 </body>
+
 </html>
