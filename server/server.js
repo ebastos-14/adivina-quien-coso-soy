@@ -1,5 +1,6 @@
 const express = require("express");
 const http = require("http");
+const path = require("path");
 const { Server } = require("socket.io");
 
 const app = express();
@@ -8,7 +9,7 @@ const io = new Server(server);
 
 const PORT = process.env.PORT || 3000;
 
-const MAX_ROOMS = 1;
+const MAX_ROOMS = 3;
 const MIN_PLAYERS_PER_ROOM = 2;
 const MAX_PLAYERS_PER_ROOM = 6;
 const ROOM_CODE_LENGTH = 6;
@@ -16,1525 +17,868 @@ const ROOM_CODE_LENGTH = 6;
 const connectedPlayers = new Map();
 const rooms = new Map();
 
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "..", "public")));
 
 app.get("/health", (req, res) => {
-    res.json({
-        status: "ok",
-        connectedPlayers: connectedPlayers.size,
-        rooms: rooms.size,
-        maxRooms: MAX_ROOMS
-    });
+  res.json({
+    ok: true,
+    rooms: rooms.size,
+    players: connectedPlayers.size
+  });
 });
 
-
-/* =========================================
-   CÓDIGOS DE SALA
-========================================= */
+function generateId() {
+  return Math.random().toString(36).substring(2, 10);
+}
 
 function generateRoomCode() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-    let code;
+  let code;
 
-    do {
-        code = "";
+  do {
+    code = "";
 
-        for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
-            code += chars[Math.floor(Math.random() * chars.length)];
-        }
-    } while (findRoomByCode(code));
-
-    return code;
-}
-
-
-function findRoomByCode(code) {
-    if (!code) return null;
-
-    const normalizedCode = code.toUpperCase();
-
-    for (const room of rooms.values()) {
-        if (room.code === normalizedCode) {
-            return room;
-        }
+    for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+      code += characters[Math.floor(Math.random() * characters.length)];
     }
+  } while ([...rooms.values()].some(room => room.code === code));
 
+  return code;
+}
+
+function sanitizeName(name) {
+  if (typeof name !== "string") return "";
+
+  return name
+    .trim()
+    .replace(/\s+/g, " ")
+    .substring(0, 20);
+}
+
+function getRoomBySocket(socketId) {
+  const player = connectedPlayers.get(socketId);
+
+  if (!player || !player.roomId) {
     return null;
+  }
+
+  return rooms.get(player.roomId) || null;
 }
 
+function getQueueRoomBySocket(socketId) {
+  const player = connectedPlayers.get(socketId);
 
-/* =========================================
-   DATOS DE JUGADORES
-========================================= */
+  if (!player || !player.queueRoomId) {
+    return null;
+  }
 
-function getRoomPlayerData(room) {
-    return room.players
-        .map((socketId, index) => {
-
-            const player =
-                connectedPlayers.get(socketId);
-
-            if (!player) {
-                return null;
-            }
-
-            return {
-                id: socketId,
-                name: player.name,
-                order: index + 1,
-                isHost: socketId === room.hostId,
-                currentGamePoints:
-                    player.currentGamePoints || 0,
-                totalPoints:
-                    player.totalPoints || 0
-            };
-        })
-        .filter(Boolean);
+  return rooms.get(player.queueRoomId) || null;
 }
-
-
-/* =========================================
-   DATOS DE LA COLA
-========================================= */
-
-function getRoomQueueData(room) {
-
-    return room.queue
-        .map((socketId, index) => {
-
-            const player =
-                connectedPlayers.get(socketId);
-
-            if (!player) {
-                return null;
-            }
-
-            return {
-                id: socketId,
-                name: player.name,
-                order: index + 1
-            };
-        })
-        .filter(Boolean);
-}
-
-
-/* =========================================
-   ESTADO DE SALA
-========================================= */
 
 function getRoomState(room) {
+  const players = room.players.map((socketId, index) => {
+    const player = connectedPlayers.get(socketId);
 
     return {
+      id: socketId,
+      name: player?.name || "Jugador",
+      order: index + 1,
+      isHost: socketId === room.hostId,
+      currentGamePoints: player?.currentGamePoints || 0,
+      totalPoints: player?.totalPoints || 0
+    };
+  });
+
+  const queue = room.queue.map((socketId, index) => {
+    const player = connectedPlayers.get(socketId);
+
+    return {
+      id: socketId,
+      name: player?.name || "Jugador",
+      order: index + 1
+    };
+  });
+
+  return {
+    id: room.id,
+    code: room.code,
+    name: room.name,
+    type: room.type,
+    maxPlayers: room.maxPlayers,
+
+    state: room.state,
+
+    hostId: room.hostId,
+
+    players,
+    playerCount: players.length,
+
+    queue,
+    queueCount: queue.length,
+
+    game: room.game
+      ? {
+          state: room.game.state,
+          round: room.game.round,
+          turnIndex: room.game.turnIndex,
+          turnPlayerId: room.game.turnPlayerId,
+          turnStartedAt: room.game.turnStartedAt,
+          guessingUnlockedAt: room.game.guessingUnlockedAt
+        }
+      : null
+  };
+}
+
+function emitRoomState(room) {
+  const state = getRoomState(room);
+
+  room.players.forEach(socketId => {
+    io.to(socketId).emit("roomState", state);
+  });
+}
+
+function removeFromQueue(room, socketId) {
+  const index = room.queue.indexOf(socketId);
+
+  if (index === -1) {
+    return false;
+  }
+
+  room.queue.splice(index, 1);
+
+  const player = connectedPlayers.get(socketId);
+
+  if (player) {
+    player.queueRoomId = null;
+  }
+
+  return true;
+}
+
+function removePlayerFromRoom(room, socketId) {
+  const index = room.players.indexOf(socketId);
+
+  if (index === -1) {
+    return false;
+  }
+
+  room.players.splice(index, 1);
+
+  const player = connectedPlayers.get(socketId);
+
+  if (player) {
+    player.roomId = null;
+    player.currentGamePoints = 0;
+    player.totalPoints = 0;
+  }
+
+  return true;
+}
+
+function closeRoom(room) {
+  const affectedPlayers = [...room.players, ...room.queue];
+
+  affectedPlayers.forEach(socketId => {
+    const player = connectedPlayers.get(socketId);
+
+    if (player) {
+      player.roomId = null;
+      player.queueRoomId = null;
+      player.currentGamePoints = 0;
+      player.totalPoints = 0;
+    }
+
+    const socket = io.sockets.sockets.get(socketId);
+
+    if (socket) {
+      socket.leave(room.id);
+      socket.emit("roomClosed");
+    }
+  });
+
+  rooms.delete(room.id);
+}
+
+function leaveRoom(socketId, force = false) {
+  const player = connectedPlayers.get(socketId);
+
+  if (!player) {
+    return;
+  }
+
+  const socket = io.sockets.sockets.get(socketId);
+
+  /*
+   * Si estaba esperando en cola, simplemente cancela la solicitud.
+   */
+  if (player.queueRoomId && !player.roomId) {
+    const queueRoom = rooms.get(player.queueRoomId);
+
+    if (queueRoom) {
+      removeFromQueue(queueRoom, socketId);
+
+      if (queueRoom.hostId) {
+        io.to(queueRoom.hostId).emit("queueUpdated");
+        emitRoomState(queueRoom);
+      }
+    }
+
+    if (socket && !force) {
+      socket.emit("leftQueue");
+    }
+
+    return;
+  }
+
+  const room = getRoomBySocket(socketId);
+
+  if (!room) {
+    return;
+  }
+
+  /*
+   * El anfitrión no puede salir normalmente.
+   * Debe cerrar la sala.
+   */
+  if (room.hostId === socketId && !force) {
+    if (socket) {
+      socket.emit("hostMustCloseRoom");
+    }
+
+    return;
+  }
+
+  removePlayerFromRoom(room, socketId);
+
+  if (socket) {
+    socket.leave(room.id);
+
+    if (!force) {
+      socket.emit("leftRoom");
+    }
+  }
+
+  /*
+   * Si ya no quedan jugadores, eliminamos la sala.
+   */
+  if (room.players.length === 0) {
+    closeRoom(room);
+    return;
+  }
+
+  /*
+   * Si por alguna razón el host desapareció,
+   * cerramos la sala en lugar de transferir el host.
+   */
+  if (!room.players.includes(room.hostId)) {
+    closeRoom(room);
+    return;
+  }
+
+  emitRoomState(room);
+}
+
+io.on("connection", socket => {
+  console.log("Jugador conectado:", socket.id);
+
+  socket.on("registerPlayer", data => {
+    const name = sanitizeName(data?.name);
+
+    if (!name) {
+      socket.emit("errorMessage", {
+        message: "Debes escribir un nombre válido."
+      });
+
+      return;
+    }
+
+    connectedPlayers.set(socket.id, {
+      socketId: socket.id,
+      name,
+      roomId: null,
+      queueRoomId: null,
+      currentGamePoints: 0,
+      totalPoints: 0
+    });
+
+    socket.emit("playerRegistered", {
+      name
+    });
+  });
+
+  socket.on("requestRoomList", () => {
+    const availableRooms = [...rooms.values()]
+      .filter(room => room.players.length < room.maxPlayers)
+      .map(room => ({
         id: room.id,
-        code: room.code,
         name: room.name,
         type: room.type,
         maxPlayers: room.maxPlayers,
-        hostId: room.hostId,
+        playerCount: room.players.length,
+        queueCount: room.queue.length,
+        state: room.state
+      }));
 
-        players:
-            getRoomPlayerData(room),
+    socket.emit("roomList", availableRooms);
+  });
 
-        playerCount:
-            room.players.length,
-
-        queue:
-            getRoomQueueData(room),
-
-        queueCount:
-            room.queue.length
-    };
-}
-
-
-function sendRoomState(room) {
-
-    if (!room) return;
-
-    io.to(room.id).emit(
-        "roomState",
-        getRoomState(room)
-    );
-}
-
-
-/* =========================================
-   LISTA DE SALAS
-========================================= */
-
-function sendRoomList() {
-
-    const publicRooms = [];
-
-    for (const room of rooms.values()) {
-
-        if (room.type !== "public") {
-            continue;
-        }
-
-        publicRooms.push({
-            id: room.id,
-            name: room.name,
-            hostId: room.hostId,
-            playerCount: room.players.length,
-            maxPlayers: room.maxPlayers,
-            type: room.type
-        });
-    }
-
-    io.emit(
-        "roomList",
-        publicRooms
-    );
-}
-
-
-/* =========================================
-   ELIMINAR DE COLA
-========================================= */
-
-function removeFromQueue(
-    socketId,
-    room
-) {
-
-    const index =
-        room.queue.indexOf(socketId);
-
-    if (index === -1) {
-        return false;
-    }
-
-    room.queue.splice(index, 1);
-
-    return true;
-}
-
-
-/* =========================================
-   CERRAR SALA
-========================================= */
-
-function closeRoom(roomId) {
-
-    const room =
-        rooms.get(roomId);
-
-    if (!room) {
-        return;
-    }
-
-
-    const allSocketIds = [
-        ...room.players,
-        ...room.queue
-    ];
-
-
-    for (const socketId of allSocketIds) {
-
-        const player =
-            connectedPlayers.get(socketId);
-
-        if (player) {
-
-            player.roomId = null;
-            player.queueRoomId = null;
-
-            player.currentGamePoints = 0;
-            player.totalPoints = 0;
-        }
-
-
-        const playerSocket =
-            io.sockets.sockets.get(socketId);
-
-        if (playerSocket) {
-
-            playerSocket.leave(room.id);
-
-            playerSocket.emit(
-                "roomClosed"
-            );
-        }
-    }
-
-
-    rooms.delete(roomId);
-
-    sendRoomList();
-}
-
-
-/* =========================================
-   SALIR DE SALA
-========================================= */
-
-function leaveRoom(
-    socketId,
-    silent = false
-) {
-
-    const player =
-        connectedPlayers.get(socketId);
+  socket.on("createRoom", data => {
+    const player = connectedPlayers.get(socket.id);
 
     if (!player) {
-        return;
+      socket.emit("errorMessage", {
+        message: "Primero debes guardar tu nombre."
+      });
+
+      return;
     }
 
+    if (player.roomId || player.queueRoomId) {
+      socket.emit("errorMessage", {
+        message: "Ya estás dentro de una sala o tienes una solicitud pendiente."
+      });
 
-    /* ==============================
-       SI ESTABA EN UNA COLA
-    ============================== */
-
-    if (
-        player.queueRoomId &&
-        !player.roomId
-    ) {
-
-        const queueRoom =
-            rooms.get(player.queueRoomId);
-
-        if (queueRoom) {
-
-            removeFromQueue(
-                socketId,
-                queueRoom
-            );
-
-            sendRoomState(queueRoom);
-        }
-
-        player.queueRoomId = null;
-
-        if (!silent) {
-
-            const socket =
-                io.sockets.sockets.get(socketId);
-
-            if (socket) {
-
-                socket.emit(
-                    "queueCancelled"
-                );
-            }
-        }
-
-        return;
+      return;
     }
 
+    if (rooms.size >= MAX_ROOMS) {
+      socket.emit("errorMessage", {
+        message: "No hay salas disponibles en este momento."
+      });
 
-    if (!player.roomId) {
-        return;
+      return;
     }
 
+    const roomName =
+      typeof data?.name === "string" && data.name.trim()
+        ? data.name.trim().substring(0, 30)
+        : `Sala de ${player.name}`;
 
-    const room =
-        rooms.get(player.roomId);
+    const type = data?.type === "private"
+      ? "private"
+      : "public";
 
+    let maxPlayers = Number(data?.maxPlayers);
 
-    if (!room) {
-
-        player.roomId = null;
-
-        return;
+    if (!Number.isInteger(maxPlayers)) {
+      maxPlayers = 6;
     }
 
+    maxPlayers = Math.max(
+      MIN_PLAYERS_PER_ROOM,
+      Math.min(MAX_PLAYERS_PER_ROOM, maxPlayers)
+    );
 
-    const wasHost =
-        room.hostId === socketId;
+    const roomId = generateId();
 
+    const room = {
+      id: roomId,
+      code: generateRoomCode(),
+      name: roomName,
+      type,
+      maxPlayers,
 
-    /* ==============================
-       EL HOST NO PUEDE SALIR
-       DEBE CERRAR
-    ============================== */
+      state: "lobby",
 
-    if (wasHost) {
+      hostId: socket.id,
 
-        closeRoom(room.id);
+      players: [socket.id],
+      queue: [],
 
-        return;
-    }
+      createdAt: Date.now(),
 
+      game: null
+    };
 
-    /* ==============================
-       JUGADOR NORMAL
-    ============================== */
+    rooms.set(roomId, room);
 
-    const index =
-        room.players.indexOf(socketId);
-
-    if (index !== -1) {
-
-        room.players.splice(
-            index,
-            1
-        );
-    }
-
-
-    player.roomId = null;
-
+    player.roomId = roomId;
+    player.queueRoomId = null;
     player.currentGamePoints = 0;
     player.totalPoints = 0;
 
+    socket.join(roomId);
 
-    const socket =
-        io.sockets.sockets.get(socketId);
+    socket.emit("roomCreated", {
+      room: getRoomState(room)
+    });
 
+    emitRoomState(room);
+  });
 
-    if (socket) {
+  socket.on("joinPublicRoom", data => {
+    const player = connectedPlayers.get(socket.id);
 
-        socket.leave(room.id);
+    if (!player) {
+      socket.emit("errorMessage", {
+        message: "Primero debes guardar tu nombre."
+      });
 
-        if (!silent) {
-
-            socket.emit(
-                "leftRoom"
-            );
-        }
+      return;
     }
 
+    if (player.roomId || player.queueRoomId) {
+      socket.emit("errorMessage", {
+        message: "Ya estás dentro de una sala o tienes una solicitud pendiente."
+      });
 
-    sendRoomState(room);
-    sendRoomList();
-}
+      return;
+    }
 
+    const room = rooms.get(data?.roomId);
 
-/* =========================================
-   CONEXIÓN
-========================================= */
+    if (!room) {
+      socket.emit("errorMessage", {
+        message: "La sala ya no existe."
+      });
 
-io.on("connection", (socket) => {
+      return;
+    }
+
+    if (room.type !== "public") {
+      socket.emit("errorMessage", {
+        message: "Esta sala es privada."
+      });
+
+      return;
+    }
+
+    if (room.state !== "lobby") {
+      socket.emit("errorMessage", {
+        message: "La partida ya comenzó."
+      });
+
+      return;
+    }
+
+    if (room.players.length >= room.maxPlayers) {
+      socket.emit("errorMessage", {
+        message: "La sala está llena."
+      });
+
+      return;
+    }
+
+    if (room.queue.includes(socket.id)) {
+      socket.emit("errorMessage", {
+        message: "Ya tienes una solicitud pendiente."
+      });
+
+      return;
+    }
+
+    room.queue.push(socket.id);
+    player.queueRoomId = room.id;
+
+    socket.emit("joinRequestSent", {
+      roomId: room.id,
+      roomName: room.name
+    });
+
+    io.to(room.hostId).emit("queueUpdated");
+    emitRoomState(room);
+  });
+
+  socket.on("joinPrivateRoom", data => {
+    const player = connectedPlayers.get(socket.id);
+
+    if (!player) {
+      socket.emit("errorMessage", {
+        message: "Primero debes guardar tu nombre."
+      });
+
+      return;
+    }
+
+    if (player.roomId || player.queueRoomId) {
+      socket.emit("errorMessage", {
+        message: "Ya estás dentro de una sala o tienes una solicitud pendiente."
+      });
+
+      return;
+    }
+
+    const room = [...rooms.values()].find(
+      currentRoom => currentRoom.code === String(data?.code || "").toUpperCase()
+    );
+
+    if (!room) {
+      socket.emit("errorMessage", {
+        message: "Código de sala incorrecto."
+      });
+
+      return;
+    }
+
+    if (room.type !== "private") {
+      socket.emit("errorMessage", {
+        message: "Esta sala no es privada."
+      });
+
+      return;
+    }
+
+    if (room.state !== "lobby") {
+      socket.emit("errorMessage", {
+        message: "La partida ya comenzó."
+      });
+
+      return;
+    }
+
+    if (room.players.length >= room.maxPlayers) {
+      socket.emit("errorMessage", {
+        message: "La sala está llena."
+      });
+
+      return;
+    }
+
+    if (room.queue.includes(socket.id)) {
+      socket.emit("errorMessage", {
+        message: "Ya tienes una solicitud pendiente."
+      });
+
+      return;
+    }
+
+    room.queue.push(socket.id);
+    player.queueRoomId = room.id;
+
+    socket.emit("joinRequestSent", {
+      roomId: room.id,
+      roomName: room.name
+    });
+
+    io.to(room.hostId).emit("queueUpdated");
+    emitRoomState(room);
+  });
+
+  socket.on("cancelJoinRequest", () => {
+    const player = connectedPlayers.get(socket.id);
+
+    if (!player?.queueRoomId) {
+      return;
+    }
+
+    const room = rooms.get(player.queueRoomId);
+
+    if (!room) {
+      player.queueRoomId = null;
+      return;
+    }
+
+    removeFromQueue(room, socket.id);
+
+    socket.emit("joinRequestCancelled");
+
+    io.to(room.hostId).emit("queueUpdated");
+    emitRoomState(room);
+  });
+
+  socket.on("acceptJoinRequest", data => {
+    const host = connectedPlayers.get(socket.id);
+
+    if (!host?.roomId) {
+      return;
+    }
+
+    const room = rooms.get(host.roomId);
+
+    if (!room) {
+      return;
+    }
+
+    if (room.hostId !== socket.id) {
+      socket.emit("errorMessage", {
+        message: "Solo el anfitrión puede aceptar solicitudes."
+      });
+
+      return;
+    }
+
+    if (room.state !== "lobby") {
+      socket.emit("errorMessage", {
+        message: "No puedes aceptar jugadores durante una partida."
+      });
+
+      return;
+    }
+
+    const targetId = data?.playerId;
+
+    if (!room.queue.includes(targetId)) {
+      socket.emit("errorMessage", {
+        message: "La solicitud ya no existe."
+      });
+
+      return;
+    }
+
+    if (room.players.length >= room.maxPlayers) {
+      socket.emit("errorMessage", {
+        message: "La sala está llena."
+      });
+
+      return;
+    }
+
+    removeFromQueue(room, targetId);
+
+    room.players.push(targetId);
+
+    const targetPlayer = connectedPlayers.get(targetId);
+
+    if (targetPlayer) {
+      targetPlayer.roomId = room.id;
+      targetPlayer.currentGamePoints = 0;
+      targetPlayer.totalPoints = 0;
+    }
+
+    const targetSocket = io.sockets.sockets.get(targetId);
+
+    if (targetSocket) {
+      targetSocket.join(room.id);
+
+      targetSocket.emit("joinRequestAccepted", {
+        roomId: room.id
+      });
+    }
+
+    emitRoomState(room);
+  });
+
+  socket.on("rejectJoinRequest", data => {
+    const host = connectedPlayers.get(socket.id);
+
+    if (!host?.roomId) {
+      return;
+    }
+
+    const room = rooms.get(host.roomId);
+
+    if (!room) {
+      return;
+    }
+
+    if (room.hostId !== socket.id) {
+      socket.emit("errorMessage", {
+        message: "Solo el anfitrión puede rechazar solicitudes."
+      });
+
+      return;
+    }
+
+    const targetId = data?.playerId;
+
+    if (!room.queue.includes(targetId)) {
+      return;
+    }
+
+    removeFromQueue(room, targetId);
+
+    const targetSocket = io.sockets.sockets.get(targetId);
+
+    if (targetSocket) {
+      targetSocket.emit("joinRequestRejected", {
+        roomId: room.id
+      });
+    }
+
+    emitRoomState(room);
+  });
+
+  socket.on("kickPlayer", data => {
+    const host = connectedPlayers.get(socket.id);
+
+    if (!host?.roomId) {
+      return;
+    }
+
+    const room = rooms.get(host.roomId);
+
+    if (!room) {
+      return;
+    }
+
+    if (room.hostId !== socket.id) {
+      socket.emit("errorMessage", {
+        message: "Solo el anfitrión puede expulsar jugadores."
+      });
+
+      return;
+    }
+
+    if (room.state !== "lobby") {
+      socket.emit("errorMessage", {
+        message: "No puedes expulsar jugadores durante una partida."
+      });
+
+      return;
+    }
+
+    const targetId = data?.playerId;
+
+    if (!room.players.includes(targetId)) {
+      return;
+    }
+
+    if (targetId === room.hostId) {
+      return;
+    }
+
+    removePlayerFromRoom(room, targetId);
+
+    const targetSocket = io.sockets.sockets.get(targetId);
+
+    if (targetSocket) {
+      targetSocket.leave(room.id);
+
+      targetSocket.emit("kickedFromRoom");
+    }
+
+    emitRoomState(room);
+  });
+
+  /*
+   * ==========================================================
+   * INICIAR PARTIDA
+   * ==========================================================
+   */
+
+  socket.on("startGame", () => {
+    const player = connectedPlayers.get(socket.id);
+
+    if (!player) {
+      socket.emit("errorMessage", {
+        message: "Jugador no registrado."
+      });
+
+      return;
+    }
+
+    if (!player.roomId) {
+      socket.emit("errorMessage", {
+        message: "No estás dentro de una sala."
+      });
+
+      return;
+    }
+
+    const room = rooms.get(player.roomId);
+
+    if (!room) {
+      socket.emit("errorMessage", {
+        message: "La sala ya no existe."
+      });
+
+      return;
+    }
+
+    if (room.hostId !== socket.id) {
+      socket.emit("errorMessage", {
+        message: "Solo el anfitrión puede iniciar la partida."
+      });
+
+      return;
+    }
+
+    if (room.state !== "lobby") {
+      socket.emit("errorMessage", {
+        message: "La partida ya está iniciada."
+      });
+
+      return;
+    }
+
+    if (room.players.length < MIN_PLAYERS_PER_ROOM) {
+      socket.emit("errorMessage", {
+        message: `Se necesitan al menos ${MIN_PLAYERS_PER_ROOM} jugadores.`
+      });
+
+      return;
+    }
+
+    /*
+     * El orden actual de room.players es el orden de turnos.
+     */
+    room.state = "playing";
+
+    room.game = {
+      state: "playing",
+
+      round: 1,
+
+      turnIndex: 0,
+
+      turnPlayerId: room.players[0],
+
+      turnStartedAt: Date.now(),
+
+      guessingUnlockedAt: null
+    };
+
+    /*
+     * Reiniciamos los puntos de la partida actual.
+     * El total acumulado NO se toca.
+     */
+    room.players.forEach(socketId => {
+      const currentPlayer = connectedPlayers.get(socketId);
+
+      if (currentPlayer) {
+        currentPlayer.currentGamePoints = 0;
+      }
+    });
+
+    emitRoomState(room);
+
+    io.to(room.id).emit("gameStarted", {
+      room: getRoomState(room)
+    });
 
     console.log(
-        `Jugador conectado: ${socket.id}`
+      `Partida iniciada en ${room.name}. Primer turno: ${connectedPlayers.get(room.game.turnPlayerId)?.name}`
     );
+  });
 
+  socket.on("leaveRoom", () => {
+    leaveRoom(socket.id);
+  });
 
-    /* =====================================
-       REGISTRAR JUGADOR
-    ===================================== */
+  socket.on("closeRoom", () => {
+    const player = connectedPlayers.get(socket.id);
 
-    socket.on(
-        "registerPlayer",
-        ({ name }) => {
+    if (!player?.roomId) {
+      return;
+    }
 
-            if (typeof name !== "string") {
+    const room = rooms.get(player.roomId);
 
-                socket.emit(
-                    "serverError",
-                    "Nombre inválido."
-                );
+    if (!room) {
+      return;
+    }
 
-                return;
-            }
+    if (room.hostId !== socket.id) {
+      socket.emit("errorMessage", {
+        message: "Solo el anfitrión puede cerrar la sala."
+      });
 
+      return;
+    }
 
-            const cleanName =
-                name.trim();
+    closeRoom(room);
+  });
 
+  socket.on("disconnect", () => {
+    console.log("Jugador desconectado:", socket.id);
 
-            if (
-                cleanName.length < 2 ||
-                cleanName.length > 20
-            ) {
+    leaveRoom(socket.id, true);
 
-                socket.emit(
-                    "serverError",
-                    "El nombre debe tener entre 2 y 20 caracteres."
-                );
-
-                return;
-            }
-
-
-            connectedPlayers.set(
-                socket.id,
-                {
-                    socketId: socket.id,
-                    name: cleanName,
-                    roomId: null,
-                    queueRoomId: null,
-                    currentGamePoints: 0,
-                    totalPoints: 0
-                }
-            );
-
-
-            socket.emit(
-                "playerRegistered",
-                {
-                    name: cleanName
-                }
-            );
-
-
-            sendRoomList();
-        }
-    );
-
-
-    /* =====================================
-       SOLICITAR LISTA
-    ===================================== */
-
-    socket.on(
-        "requestRoomList",
-        () => {
-
-            sendRoomList();
-        }
-    );
-
-
-    /* =====================================
-       CREAR SALA
-    ===================================== */
-
-    socket.on(
-        "createRoom",
-        ({
-            name,
-            type,
-            maxPlayers
-        }) => {
-
-            const player =
-                connectedPlayers.get(socket.id);
-
-
-            if (!player) {
-
-                socket.emit(
-                    "serverError",
-                    "Primero debes guardar tu nombre."
-                );
-
-                return;
-            }
-
-
-            if (
-                player.roomId ||
-                player.queueRoomId
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Ya estás dentro de una sala o esperando entrar a una."
-                );
-
-                return;
-            }
-
-
-            if (rooms.size >= MAX_ROOMS) {
-
-                socket.emit(
-                    "serverError",
-                    "No hay salas disponibles."
-                );
-
-                return;
-            }
-
-
-            if (typeof name !== "string") {
-
-                socket.emit(
-                    "serverError",
-                    "Nombre de sala inválido."
-                );
-
-                return;
-            }
-
-
-            const cleanName =
-                name.trim();
-
-
-            if (
-                cleanName.length < 2 ||
-                cleanName.length > 30
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "El nombre de la sala debe tener entre 2 y 30 caracteres."
-                );
-
-                return;
-            }
-
-
-            if (
-                type !== "public" &&
-                type !== "private"
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Tipo de sala inválido."
-                );
-
-                return;
-            }
-
-
-            const parsedMaxPlayers =
-                Number(maxPlayers);
-
-
-            if (
-                !Number.isInteger(parsedMaxPlayers) ||
-                parsedMaxPlayers <
-                    MIN_PLAYERS_PER_ROOM ||
-                parsedMaxPlayers >
-                    MAX_PLAYERS_PER_ROOM
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "La sala debe tener entre 2 y 6 jugadores."
-                );
-
-                return;
-            }
-
-
-            const roomId =
-                `room_${Date.now()}_${Math.random()
-                    .toString(36)
-                    .slice(2, 8)}`;
-
-
-            const room = {
-
-                id: roomId,
-
-                code:
-                    generateRoomCode(),
-
-                name:
-                    cleanName,
-
-                type,
-
-                maxPlayers:
-                    parsedMaxPlayers,
-
-                hostId:
-                    socket.id,
-
-                players: [
-                    socket.id
-                ],
-
-                queue: [],
-
-                createdAt:
-                    Date.now()
-            };
-
-
-            rooms.set(
-                room.id,
-                room
-            );
-
-
-            player.roomId =
-                room.id;
-
-            player.queueRoomId =
-                null;
-
-            player.currentGamePoints =
-                0;
-
-            player.totalPoints =
-                0;
-
-
-            socket.join(
-                room.id
-            );
-
-
-            sendRoomState(room);
-            sendRoomList();
-        }
-    );
-
-
-    /* =====================================
-       SOLICITAR ENTRAR A SALA PÚBLICA
-    ===================================== */
-
-    socket.on(
-        "joinPublicRoom",
-        ({ roomId }) => {
-
-            const player =
-                connectedPlayers.get(socket.id);
-
-
-            if (!player) {
-
-                socket.emit(
-                    "serverError",
-                    "Primero debes guardar tu nombre."
-                );
-
-                return;
-            }
-
-
-            if (
-                player.roomId ||
-                player.queueRoomId
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Ya estás dentro de una sala o esperando una solicitud."
-                );
-
-                return;
-            }
-
-
-            const room =
-                rooms.get(roomId);
-
-
-            if (!room) {
-
-                socket.emit(
-                    "serverError",
-                    "La sala ya no existe."
-                );
-
-                sendRoomList();
-
-                return;
-            }
-
-
-            if (room.type !== "public") {
-
-                socket.emit(
-                    "serverError",
-                    "Esta sala no es pública."
-                );
-
-                return;
-            }
-
-
-            if (
-                room.players.length >=
-                room.maxPlayers
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "La sala está llena."
-                );
-
-                return;
-            }
-
-
-            room.queue.push(
-                socket.id
-            );
-
-
-            player.queueRoomId =
-                room.id;
-
-
-            socket.emit(
-                "joinRequestSent",
-                {
-                    roomId: room.id,
-                    roomName: room.name
-                }
-            );
-
-
-            sendRoomState(room);
-        }
-    );
-
-
-    /* =====================================
-       SOLICITAR ENTRAR A SALA PRIVADA
-    ===================================== */
-
-    socket.on(
-        "joinPrivateRoom",
-        ({ code }) => {
-
-            const player =
-                connectedPlayers.get(socket.id);
-
-
-            if (!player) {
-
-                socket.emit(
-                    "serverError",
-                    "Primero debes guardar tu nombre."
-                );
-
-                return;
-            }
-
-
-            if (
-                player.roomId ||
-                player.queueRoomId
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Ya estás dentro de una sala o esperando una solicitud."
-                );
-
-                return;
-            }
-
-
-            if (
-                typeof code !== "string"
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Código inválido."
-                );
-
-                return;
-            }
-
-
-            const room =
-                findRoomByCode(
-                    code.trim()
-                );
-
-
-            if (!room) {
-
-                socket.emit(
-                    "serverError",
-                    "No existe una sala con ese código."
-                );
-
-                return;
-            }
-
-
-            if (
-                room.type !== "private"
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Esta sala no es privada."
-                );
-
-                return;
-            }
-
-
-            if (
-                room.players.length >=
-                room.maxPlayers
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "La sala está llena."
-                );
-
-                return;
-            }
-
-
-            room.queue.push(
-                socket.id
-            );
-
-
-            player.queueRoomId =
-                room.id;
-
-
-            socket.emit(
-                "joinRequestSent",
-                {
-                    roomId: room.id,
-                    roomName: room.name
-                }
-            );
-
-
-            sendRoomState(room);
-        }
-    );
-
-
-    /* =====================================
-       CANCELAR SOLICITUD
-    ===================================== */
-
-    socket.on(
-        "cancelJoinRequest",
-        () => {
-
-            const player =
-                connectedPlayers.get(socket.id);
-
-
-            if (!player) {
-                return;
-            }
-
-
-            if (!player.queueRoomId) {
-                return;
-            }
-
-
-            const room =
-                rooms.get(
-                    player.queueRoomId
-                );
-
-
-            if (room) {
-
-                removeFromQueue(
-                    socket.id,
-                    room
-                );
-
-                sendRoomState(room);
-            }
-
-
-            player.queueRoomId =
-                null;
-
-
-            socket.emit(
-                "queueCancelled"
-            );
-        }
-    );
-
-
-    /* =====================================
-       ACEPTAR SOLICITUD
-    ===================================== */
-
-    socket.on(
-        "acceptJoinRequest",
-        ({ playerId }) => {
-
-            const host =
-                connectedPlayers.get(
-                    socket.id
-                );
-
-
-            if (!host || !host.roomId) {
-
-                socket.emit(
-                    "serverError",
-                    "No estás en una sala."
-                );
-
-                return;
-            }
-
-
-            const room =
-                rooms.get(
-                    host.roomId
-                );
-
-
-            if (!room) {
-                return;
-            }
-
-
-            if (
-                room.hostId !==
-                socket.id
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Solo el anfitrión puede aceptar solicitudes."
-                );
-
-                return;
-            }
-
-
-            if (
-                typeof playerId !== "string"
-            ) {
-                return;
-            }
-
-
-            const queueIndex =
-                room.queue.indexOf(
-                    playerId
-                );
-
-
-            if (queueIndex === -1) {
-
-                socket.emit(
-                    "serverError",
-                    "La solicitud ya no existe."
-                );
-
-                return;
-            }
-
-
-            if (
-                room.players.length >=
-                room.maxPlayers
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "La sala ya está llena."
-                );
-
-                return;
-            }
-
-
-            const player =
-                connectedPlayers.get(
-                    playerId
-                );
-
-
-            if (!player) {
-
-                room.queue.splice(
-                    queueIndex,
-                    1
-                );
-
-                sendRoomState(room);
-
-                return;
-            }
-
-
-            room.queue.splice(
-                queueIndex,
-                1
-            );
-
-
-            room.players.push(
-                playerId
-            );
-
-
-            player.roomId =
-                room.id;
-
-            player.queueRoomId =
-                null;
-
-            player.currentGamePoints =
-                0;
-
-            player.totalPoints =
-                0;
-
-
-            const playerSocket =
-                io.sockets.sockets.get(
-                    playerId
-                );
-
-
-            if (playerSocket) {
-
-                playerSocket.join(
-                    room.id
-                );
-
-                playerSocket.emit(
-                    "joinRequestAccepted",
-                    {
-                        roomId: room.id,
-                        roomName: room.name
-                    }
-                );
-            }
-
-
-            sendRoomState(room);
-            sendRoomList();
-        }
-    );
-
-
-    /* =====================================
-       RECHAZAR SOLICITUD
-    ===================================== */
-
-    socket.on(
-        "rejectJoinRequest",
-        ({ playerId }) => {
-
-            const host =
-                connectedPlayers.get(
-                    socket.id
-                );
-
-
-            if (!host || !host.roomId) {
-
-                socket.emit(
-                    "serverError",
-                    "No estás en una sala."
-                );
-
-                return;
-            }
-
-
-            const room =
-                rooms.get(
-                    host.roomId
-                );
-
-
-            if (!room) {
-                return;
-            }
-
-
-            if (
-                room.hostId !==
-                socket.id
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Solo el anfitrión puede rechazar solicitudes."
-                );
-
-                return;
-            }
-
-
-            const queueIndex =
-                room.queue.indexOf(
-                    playerId
-                );
-
-
-            if (queueIndex === -1) {
-
-                socket.emit(
-                    "serverError",
-                    "La solicitud ya no existe."
-                );
-
-                return;
-            }
-
-
-            room.queue.splice(
-                queueIndex,
-                1
-            );
-
-
-            const player =
-                connectedPlayers.get(
-                    playerId
-                );
-
-
-            if (player) {
-
-                player.queueRoomId =
-                    null;
-            }
-
-
-            const playerSocket =
-                io.sockets.sockets.get(
-                    playerId
-                );
-
-
-            if (playerSocket) {
-
-                playerSocket.emit(
-                    "joinRequestRejected",
-                    {
-                        roomId: room.id,
-                        roomName: room.name
-                    }
-                );
-            }
-
-
-            sendRoomState(room);
-        }
-    );
-
-
-    /* =====================================
-       EXPULSAR JUGADOR
-    ===================================== */
-
-    socket.on(
-        "kickPlayer",
-        ({ playerId }) => {
-
-            const host =
-                connectedPlayers.get(
-                    socket.id
-                );
-
-
-            if (!host || !host.roomId) {
-
-                socket.emit(
-                    "serverError",
-                    "No estás en una sala."
-                );
-
-                return;
-            }
-
-
-            const room =
-                rooms.get(
-                    host.roomId
-                );
-
-
-            if (!room) {
-                return;
-            }
-
-
-            if (
-                room.hostId !==
-                socket.id
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Solo el anfitrión puede expulsar jugadores."
-                );
-
-                return;
-            }
-
-
-            if (
-                playerId ===
-                socket.id
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "El anfitrión no puede expulsarse a sí mismo."
-                );
-
-                return;
-            }
-
-
-            const playerIndex =
-                room.players.indexOf(
-                    playerId
-                );
-
-
-            if (playerIndex === -1) {
-
-                socket.emit(
-                    "serverError",
-                    "Ese jugador no está en la sala."
-                );
-
-                return;
-            }
-
-
-            room.players.splice(
-                playerIndex,
-                1
-            );
-
-
-            const player =
-                connectedPlayers.get(
-                    playerId
-                );
-
-
-            if (player) {
-
-                player.roomId =
-                    null;
-
-                player.queueRoomId =
-                    null;
-
-                player.currentGamePoints =
-                    0;
-
-                player.totalPoints =
-                    0;
-            }
-
-
-            const playerSocket =
-                io.sockets.sockets.get(
-                    playerId
-                );
-
-
-            if (playerSocket) {
-
-                playerSocket.leave(
-                    room.id
-                );
-
-                playerSocket.emit(
-                    "kickedFromRoom",
-                    {
-                        roomName: room.name
-                    }
-                );
-            }
-
-
-            sendRoomState(room);
-            sendRoomList();
-        }
-    );
-
-
-    /* =====================================
-       SALIR DE SALA
-    ===================================== */
-
-    socket.on(
-        "leaveRoom",
-        () => {
-
-            const player =
-                connectedPlayers.get(
-                    socket.id
-                );
-
-
-            if (!player) {
-                return;
-            }
-
-
-            if (
-                player.queueRoomId &&
-                !player.roomId
-            ) {
-
-                leaveRoom(
-                    socket.id
-                );
-
-                return;
-            }
-
-
-            if (!player.roomId) {
-                return;
-            }
-
-
-            const room =
-                rooms.get(
-                    player.roomId
-                );
-
-
-            if (!room) {
-
-                player.roomId =
-                    null;
-
-                socket.emit(
-                    "leftRoom"
-                );
-
-                return;
-            }
-
-
-            if (
-                room.hostId ===
-                socket.id
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "El anfitrión debe cerrar la sala."
-                );
-
-                return;
-            }
-
-
-            leaveRoom(
-                socket.id
-            );
-        }
-    );
-
-
-    /* =====================================
-       CERRAR SALA
-    ===================================== */
-
-    socket.on(
-        "closeRoom",
-        () => {
-
-            const player =
-                connectedPlayers.get(
-                    socket.id
-                );
-
-
-            if (
-                !player ||
-                !player.roomId
-            ) {
-                return;
-            }
-
-
-            const room =
-                rooms.get(
-                    player.roomId
-                );
-
-
-            if (!room) {
-
-                player.roomId =
-                    null;
-
-                return;
-            }
-
-
-            if (
-                room.hostId !==
-                socket.id
-            ) {
-
-                socket.emit(
-                    "serverError",
-                    "Solo el anfitrión puede cerrar la sala."
-                );
-
-                return;
-            }
-
-
-            closeRoom(
-                room.id
-            );
-        }
-    );
-
-
-    /* =====================================
-       DESCONEXIÓN
-    ===================================== */
-
-    socket.on(
-        "disconnect",
-        () => {
-
-            console.log(
-                `Jugador desconectado: ${socket.id}`
-            );
-
-
-            const player =
-                connectedPlayers.get(
-                    socket.id
-                );
-
-
-            if (player) {
-
-                if (
-                    player.roomId ||
-                    player.queueRoomId
-                ) {
-
-                    leaveRoom(
-                        socket.id,
-                        true
-                    );
-                }
-            }
-
-
-            connectedPlayers.delete(
-                socket.id
-            );
-
-
-            sendRoomList();
-        }
-    );
+    connectedPlayers.delete(socket.id);
+  });
 });
 
-
-/* =========================================
-   INICIAR SERVIDOR
-========================================= */
-
-server.listen(
-    PORT,
-    () => {
-
-        console.log(
-            `Servidor iniciado en el puerto ${PORT}`
-        );
-    }
-);
+server.listen(PORT, () => {
+  console.log(`Servidor ejecutándose en el puerto ${PORT}`);
+});
