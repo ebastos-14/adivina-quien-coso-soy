@@ -1,52 +1,73 @@
 const socket = io();
 
-// --------------------------------------------------
-// ELEMENTOS
-// --------------------------------------------------
+const playerNameInput =
+    document.getElementById("playerName");
 
-const playerNameInput = document.getElementById("playerName");
-const saveNameButton = document.getElementById("saveNameButton");
-const nameStatus = document.getElementById("nameStatus");
+const saveNameButton =
+    document.getElementById("saveNameButton");
 
-const createRoomButton = document.getElementById("createRoomButton");
-const joinRoomButton = document.getElementById("joinRoomButton");
+const nameStatus =
+    document.getElementById("nameStatus");
 
-const serverStatus = document.getElementById("serverStatus");
+const createRoomButton =
+    document.getElementById("createRoomButton");
 
-const connectedPlayersContainer =
-    document.getElementById("connectedPlayersContainer");
+const joinRoomButton =
+    document.getElementById("joinRoomButton");
 
-const connectedPlayersList =
-    document.getElementById("connectedPlayersList");
+const serverStatus =
+    document.getElementById("serverStatus");
 
-// --------------------------------------------------
-// NOMBRE GUARDADO
-// --------------------------------------------------
+const STORAGE_KEY =
+    "adivinaCosoSoy_playerName";
 
-const savedName = localStorage.getItem(
-    "adivinaCosoSoy_playerName"
-);
+
+/*
+ * Cargar nombre guardado
+ */
+
+const savedName =
+    localStorage.getItem(STORAGE_KEY);
 
 if (savedName) {
-
     playerNameInput.value = savedName;
-
-    nameStatus.textContent =
-        `Nombre guardado: ${savedName}`;
 }
 
-// --------------------------------------------------
-// GUARDAR NOMBRE
-// --------------------------------------------------
 
-saveNameButton.addEventListener("click", () => {
+/*
+ * Guardar nombre
+ */
 
-    const name = playerNameInput.value.trim();
+saveNameButton.addEventListener(
+    "click",
+    savePlayerName
+);
+
+
+playerNameInput.addEventListener(
+    "keydown",
+    (event) => {
+
+        if (event.key === "Enter") {
+            savePlayerName();
+        }
+
+    }
+);
+
+
+function savePlayerName() {
+
+    const name =
+        playerNameInput.value.trim();
 
     if (!name) {
 
         nameStatus.textContent =
             "Escribe un nombre.";
+
+        nameStatus.style.color =
+            "#ff4d4d";
 
         return;
     }
@@ -56,37 +77,48 @@ saveNameButton.addEventListener("click", () => {
         nameStatus.textContent =
             "El nombre debe tener al menos 2 caracteres.";
 
+        nameStatus.style.color =
+            "#ff4d4d";
+
+        return;
+    }
+
+    if (name.length > 20) {
+
+        nameStatus.textContent =
+            "El nombre no puede superar los 20 caracteres.";
+
+        nameStatus.style.color =
+            "#ff4d4d";
+
         return;
     }
 
     localStorage.setItem(
-        "adivinaCosoSoy_playerName",
+        STORAGE_KEY,
         name
     );
 
     nameStatus.textContent =
-        `Nombre guardado: ${name}`;
+        "Nombre guardado.";
+
+    nameStatus.style.color =
+        "#4caf50";
 
     registerPlayer();
-});
+}
 
-// --------------------------------------------------
-// REGISTRAR JUGADOR EN EL SERVIDOR
-// --------------------------------------------------
+
+/*
+ * Registrar jugador en el servidor
+ */
 
 function registerPlayer() {
 
-    const name = playerNameInput.value.trim();
+    const name =
+        localStorage.getItem(STORAGE_KEY);
 
     if (!name) {
-        return;
-    }
-
-    if (!socket.connected) {
-
-        nameStatus.textContent =
-            "Esperando conexión con el servidor.";
-
         return;
     }
 
@@ -96,136 +128,64 @@ function registerPlayer() {
     );
 }
 
-// --------------------------------------------------
-// CONEXIÓN
-// --------------------------------------------------
 
-socket.on("connect", () => {
+/*
+ * Conexión con el servidor
+ */
 
-    serverStatus.textContent =
-        "Servidor conectado.";
+socket.on(
+    "connect",
+    () => {
 
-    serverStatus.classList.add("online");
+        serverStatus.textContent =
+            "Servidor conectado";
 
-    serverStatus.classList.remove("offline");
+        serverStatus.style.color =
+            "#4caf50";
 
-    const savedPlayerName =
-        localStorage.getItem(
-            "adivinaCosoSoy_playerName"
+        registerPlayer();
+    }
+);
+
+
+socket.on(
+    "disconnect",
+    () => {
+
+        serverStatus.textContent =
+            "Servidor desconectado";
+
+        serverStatus.style.color =
+            "#ff4d4d";
+    }
+);
+
+
+/*
+ * Crear sala
+ */
+
+createRoomButton.addEventListener(
+    "click",
+    () => {
+
+        alert(
+            "El sistema de salas se implementará en el siguiente paso."
         );
+    }
+);
 
-    if (savedPlayerName) {
 
-        socket.emit(
-            "registerPlayer",
-            savedPlayerName
+/*
+ * Unirse a sala
+ */
+
+joinRoomButton.addEventListener(
+    "click",
+    () => {
+
+        alert(
+            "El sistema de salas se implementará en el siguiente paso."
         );
     }
-});
-
-// --------------------------------------------------
-// DESCONEXIÓN
-// --------------------------------------------------
-
-socket.on("disconnect", () => {
-
-    serverStatus.textContent =
-        "Servidor desconectado.";
-
-    serverStatus.classList.remove("online");
-
-    serverStatus.classList.add("offline");
-});
-
-// --------------------------------------------------
-// ACTUALIZACIÓN DE JUGADORES
-// --------------------------------------------------
-
-socket.on("playersUpdated", (players) => {
-
-    connectedPlayersContainer.classList.remove(
-        "hidden"
-    );
-
-    connectedPlayersList.innerHTML = "";
-
-    players.forEach((player) => {
-
-        const playerElement =
-            document.createElement("div");
-
-        playerElement.className =
-            "connected-player";
-
-        playerElement.textContent =
-            player.name;
-
-        if (player.socketId === socket.id) {
-
-            playerElement.classList.add(
-                "current-player"
-            );
-        }
-
-        connectedPlayersList.appendChild(
-            playerElement
-        );
-    });
-
-    if (players.length === 1) {
-
-        connectedPlayersContainer.querySelector(
-            ".players-count"
-        ).textContent =
-            "1 jugador conectado";
-
-    } else {
-
-        connectedPlayersContainer.querySelector(
-            ".players-count"
-        ).textContent =
-            `${players.length} jugadores conectados`;
-    }
-});
-
-// --------------------------------------------------
-// BOTÓN CREAR SALA
-// --------------------------------------------------
-
-createRoomButton.addEventListener("click", () => {
-
-    const name = playerNameInput.value.trim();
-
-    if (!name) {
-
-        nameStatus.textContent =
-            "Primero guarda tu nombre.";
-
-        return;
-    }
-
-    alert(
-        "La creación de salas será implementada en la siguiente etapa."
-    );
-});
-
-// --------------------------------------------------
-// BOTÓN UNIRSE
-// --------------------------------------------------
-
-joinRoomButton.addEventListener("click", () => {
-
-    const name = playerNameInput.value.trim();
-
-    if (!name) {
-
-        nameStatus.textContent =
-            "Primero guarda tu nombre.";
-
-        return;
-    }
-
-    alert(
-        "El sistema para unirse a salas será implementado en la siguiente etapa."
-    );
-});
+);
