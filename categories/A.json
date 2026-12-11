@@ -1,0 +1,21 @@
+{
+  "id": "A",
+  "name": "Superhéroes",
+  "characters": {
+    "A1": "Superman",
+    "A2": "Batman",
+    "A3": "Wonder Woman",
+    "A4": "Spider-Man",
+    "A5": "Iron Man",
+    "A6": "Hulk",
+    "A7": "Thor",
+    "A8": "Capitán América",
+    "A9": "Flash",
+    "A10": "Aquaman",
+    "A11": "Green Lantern",
+    "A12": "Supergirl",
+    "A13": "Black Widow",
+    "A14": "Hawkeye",
+    "A15": "Doctor Strange"
+  }
+}
