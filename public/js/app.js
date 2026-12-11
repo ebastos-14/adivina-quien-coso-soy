@@ -960,23 +960,75 @@ socket.on(
     "roomClosed",
     () => {
 
-        // Limpiar el estado de la sala
-        currentRoom = null;
+        currentRoom =
+            null;
 
-        // Limpiar información visual
-        currentRoomName.textContent = "Sala";
-        currentRoomCode.textContent = "------";
-        currentRoomType.textContent = "----";
-        currentRoomPlayers.textContent = "0/0";
-        roomPlayersList.innerHTML = "";
 
-        // Volver directamente al inicio
-        showView(homeView);
+        currentRoomName.textContent =
+            "Sala";
 
-        // Actualizar la lista de salas
+        currentRoomCode.textContent =
+            "------";
+
+        currentRoomType.textContent =
+            "----";
+
+        currentRoomPlayers.textContent =
+            "0/0";
+
+        roomPlayersList.innerHTML =
+            "";
+
+
+        showView(
+            homeView
+        );
+
+
         requestRoomList();
     }
 );
+
+
+/*
+ * ========================================
+ * JUGADOR SALIÓ DE LA SALA
+ * ========================================
+ */
+
+socket.on(
+    "leftRoom",
+    () => {
+
+        currentRoom =
+            null;
+
+
+        currentRoomName.textContent =
+            "Sala";
+
+        currentRoomCode.textContent =
+            "------";
+
+        currentRoomType.textContent =
+            "----";
+
+        currentRoomPlayers.textContent =
+            "0/0";
+
+        roomPlayersList.innerHTML =
+            "";
+
+
+        showView(
+            homeView
+        );
+
+
+        requestRoomList();
+    }
+);
+
 
 /*
  * ========================================
