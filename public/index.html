@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
+
   <meta
     name="viewport"
     content="width=device-width, initial-scale=1.0"
@@ -14,27 +15,26 @@
 
 <body>
 
-  <main class="app">
+  <main class="container">
 
-    <!-- =====================================================
-         INICIO
-    ====================================================== -->
+    <!-- =========================
+         PANTALLA INICIAL
+    ========================== -->
+    <section id="homeView" class="view">
 
-    <section id="homeView" class="view active">
+      <h1>Adivina Quien Coso Soy</h1>
 
-      <div class="card main-card">
+      <p class="subtitle">
+        Juego multijugador
+      </p>
 
-        <h1>Adivina Quien Coso Soy</h1>
+      <div class="panel">
 
-        <p class="subtitle">
-          Juego multijugador de adivinanzas
-        </p>
+        <label for="playerName">
+          Tu nombre
+        </label>
 
-        <div class="form-group">
-
-          <label for="playerName">
-            Nombre del jugador
-          </label>
+        <div class="input-row">
 
           <input
             id="playerName"
@@ -44,459 +44,477 @@
             autocomplete="off"
           >
 
-          <button id="saveNameButton" class="primary-button">
+          <button id="saveNameButton">
             Guardar
           </button>
 
-          <p id="savedName" class="saved-name"></p>
-
         </div>
 
-        <div class="home-buttons">
-
-          <button id="createRoomButton" class="primary-button">
-            Crear sala
-          </button>
-
-          <button id="joinRoomButton" class="secondary-button">
-            Unirse a sala
-          </button>
-
-        </div>
+        <p id="savedName" class="info-text"></p>
 
       </div>
 
-    </section>
 
+      <div class="menu-buttons">
 
-    <!-- =====================================================
-         CREAR SALA
-    ====================================================== -->
+        <button
+          id="createRoomButton"
+          class="primary-button"
+        >
+          Crear sala
+        </button>
 
-    <section id="createView" class="view">
-
-      <div class="card">
-
-        <h2>Crear sala</h2>
-
-        <div class="form-group">
-
-          <label for="roomName">
-            Nombre de la sala
-          </label>
-
-          <input
-            id="roomName"
-            type="text"
-            maxlength="30"
-            placeholder="Mi sala"
-            autocomplete="off"
-          >
-
-        </div>
-
-        <div class="form-group">
-
-          <label for="roomType">
-            Tipo de sala
-          </label>
-
-          <select id="roomType">
-
-            <option value="public">
-              Pública
-            </option>
-
-            <option value="private">
-              Privada
-            </option>
-
-          </select>
-
-        </div>
-
-        <div class="form-group">
-
-          <label for="maxPlayers">
-            Máximo de jugadores
-          </label>
-
-          <select id="maxPlayers">
-
-            <option value="2">2 jugadores</option>
-            <option value="3">3 jugadores</option>
-            <option value="4">4 jugadores</option>
-            <option value="5">5 jugadores</option>
-            <option value="6" selected>6 jugadores</option>
-
-          </select>
-
-        </div>
-
-        <div class="button-row">
-
-          <button id="backFromCreateButton" class="secondary-button">
-            Volver
-          </button>
-
-          <button id="confirmCreateButton" class="primary-button">
-            Crear sala
-          </button>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- =====================================================
-         LISTA DE SALAS
-    ====================================================== -->
-
-    <section id="roomListView" class="view">
-
-      <div class="card">
-
-        <h2>Salas disponibles</h2>
-
-        <div id="roomList" class="room-list">
-          <p class="empty-message">
-            No hay salas disponibles.
-          </p>
-        </div>
-
-        <button id="backFromListButton" class="secondary-button">
-          Volver
+        <button
+          id="joinRoomButton"
+          class="secondary-button"
+        >
+          Unirse a sala
         </button>
 
       </div>
 
-    </section>
+
+      <!-- Crear sala -->
+
+      <div
+        id="createRoomPanel"
+        class="panel hidden"
+      >
+
+        <h2>Crear sala</h2>
+
+        <label for="roomName">
+          Nombre de la sala
+        </label>
+
+        <input
+          id="roomName"
+          type="text"
+          maxlength="30"
+          placeholder="Ej: Sala de amigos"
+          autocomplete="off"
+        >
 
 
-    <!-- =====================================================
-         UNIRSE A SALA PRIVADA
-    ====================================================== -->
+        <label for="roomType">
+          Tipo de sala
+        </label>
 
-    <section id="privateJoinView" class="view">
+        <select id="roomType">
 
-      <div class="card">
+          <option value="public">
+            Pública
+          </option>
 
-        <h2>Unirse a sala privada</h2>
+          <option value="private">
+            Privada
+          </option>
 
-        <div class="form-group">
+        </select>
 
-          <label for="privateRoomCode">
-            Código de sala
-          </label>
 
-          <input
-            id="privateRoomCode"
-            type="text"
-            maxlength="6"
-            placeholder="ABC123"
-            autocomplete="off"
-          >
+        <label for="maxPlayers">
+          Jugadores
+        </label>
 
-        </div>
+        <select id="maxPlayers">
+
+          <option value="2">
+            2 jugadores
+          </option>
+
+          <option value="3">
+            3 jugadores
+          </option>
+
+          <option value="4">
+            4 jugadores
+          </option>
+
+          <option value="5">
+            5 jugadores
+          </option>
+
+          <option value="6" selected>
+            6 jugadores
+          </option>
+
+        </select>
+
 
         <div class="button-row">
 
-          <button id="backFromPrivateButton" class="secondary-button">
-            Volver
-          </button>
-
-          <button id="confirmPrivateJoinButton" class="primary-button">
-            Solicitar entrada
-          </button>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- =====================================================
-         SALA / LOBBY
-    ====================================================== -->
-
-    <section id="roomView" class="view">
-
-      <div class="card room-card">
-
-        <div class="room-header">
-
-          <div>
-
-            <h2 id="roomTitle">
-              Sala
-            </h2>
-
-            <p id="roomStatus">
-              Lobby
-            </p>
-
-          </div>
-
-          <div class="room-code-container">
-
-            <span>Código</span>
-
-            <strong id="roomCode">
-              ------
-            </strong>
-
-          </div>
-
-        </div>
-
-
-        <!-- Estado de la sala -->
-
-        <div class="room-info">
-
-          <div class="info-box">
-
-            <span>Jugadores</span>
-
-            <strong id="playerCount">
-              0/0
-            </strong>
-
-          </div>
-
-          <div class="info-box">
-
-            <span>Estado</span>
-
-            <strong id="roomStateLabel">
-              Lobby
-            </strong>
-
-          </div>
-
-        </div>
-
-
-        <!-- =================================================
-             COLA DE SOLICITUDES
-        ================================================== -->
-
-        <div
-          id="queueSection"
-          class="queue-section hidden"
-        >
-
-          <div class="section-header">
-
-            <h3>
-              Solicitudes de entrada
-            </h3>
-
-            <span id="queueCount">
-              0
-            </span>
-
-          </div>
-
-          <div id="queueList" class="queue-list">
-
-            <p class="empty-message">
-              No hay solicitudes pendientes.
-            </p>
-
-          </div>
-
-        </div>
-
-
-        <!-- =================================================
-             JUGADORES
-        ================================================== -->
-
-        <div class="players-section">
-
-          <div class="section-header">
-
-            <h3>
-              Jugadores
-            </h3>
-
-          </div>
-
-          <div class="players-table-wrapper">
-
-            <table class="players-table">
-
-              <thead>
-
-                <tr>
-
-                  <th>
-                    Jugador
-                  </th>
-
-                  <th>
-                    Partida
-                  </th>
-
-                  <th>
-                    Total
-                  </th>
-
-                  <th>
-                    Acción
-                  </th>
-
-                </tr>
-
-              </thead>
-
-              <tbody id="playersTableBody">
-              </tbody>
-
-            </table>
-
-          </div>
-
-        </div>
-
-
-        <!-- =================================================
-             CONTROLES DEL HOST
-        ================================================== -->
-
-        <div
-          id="hostControls"
-          class="host-controls hidden"
-        >
-
           <button
-            id="startGameButton"
-            class="primary-button start-game-button"
+            id="confirmCreateRoomButton"
+            class="primary-button"
           >
-            Iniciar partida
+            Crear sala
           </button>
 
           <button
-            id="closeRoomButton"
-            class="danger-button"
-          >
-            Cerrar sala
-          </button>
-
-        </div>
-
-
-        <!-- =================================================
-             CONTROLES DEL INVITADO
-        ================================================== -->
-
-        <div
-          id="guestControls"
-          class="guest-controls hidden"
-        >
-
-          <button
-            id="leaveRoomButton"
+            id="cancelCreateRoomButton"
             class="secondary-button"
           >
-            Salir de sala
+            Cancelar
           </button>
 
         </div>
 
       </div>
 
-    </section>
 
+      <!-- Unirse a sala -->
 
-    <!-- =====================================================
-         PARTIDA
-    ====================================================== -->
+      <div
+        id="joinRoomPanel"
+        class="panel hidden"
+      >
 
-    <section id="gameView" class="view">
+        <h2>Unirse a sala</h2>
 
-      <div class="card game-card">
+        <label for="roomCodeInput">
+          Código de sala
+        </label>
 
-        <div class="game-header">
+        <input
+          id="roomCodeInput"
+          type="text"
+          maxlength="6"
+          placeholder="Código"
+          autocomplete="off"
+        >
 
-          <h2>
-            PARTIDA
-          </h2>
+        <div class="button-row">
 
-          <div class="game-status">
+          <button
+            id="confirmJoinRoomButton"
+            class="primary-button"
+          >
+            Continuar
+          </button>
 
-            <div class="game-info-box">
-
-              <span>
-                Ronda
-              </span>
-
-              <strong id="gameRound">
-                1
-              </strong>
-
-            </div>
-
-            <div class="game-info-box">
-
-              <span>
-                Turno
-              </span>
-
-              <strong id="gameTurnPlayer">
-                -
-              </strong>
-
-            </div>
-
-          </div>
+          <button
+            id="cancelJoinRoomButton"
+            class="secondary-button"
+          >
+            Cancelar
+          </button>
 
         </div>
 
+      </div>
 
-        <div class="game-placeholder">
 
-          <div class="game-placeholder-icon">
-            ?
-          </div>
+      <!-- Lista de salas -->
 
-          <h3>
-            Preparando partida...
-          </h3>
+      <div
+        id="roomListPanel"
+        class="panel hidden"
+      >
 
-          <p>
-            El tablero y los personajes aparecerán aquí.
+        <h2>Salas disponibles</h2>
+
+        <div id="roomList">
+        </div>
+
+      </div>
+
+
+      <p
+        id="homeMessage"
+        class="message"
+      ></p>
+
+    </section>
+
+
+    <!-- =========================
+         SALA / LOBBY
+    ========================== -->
+
+    <section
+      id="lobbyView"
+      class="view hidden"
+    >
+
+      <div class="room-header">
+
+        <div>
+
+          <h1 id="lobbyRoomName">
+            Sala
+          </h1>
+
+          <p id="lobbyRoomInfo">
           </p>
 
         </div>
 
+        <div class="room-code-box">
 
-        <div class="game-players">
+          <span>
+            Código
+          </span>
 
-          <h3>
-            Jugadores
-          </h3>
+          <strong id="lobbyRoomCode">
+            ------
+          </strong>
 
-          <div id="gamePlayersList" class="game-players-list">
+        </div>
+
+      </div>
+
+
+      <!-- Información de la sala -->
+
+      <div class="panel">
+
+        <h2>Jugadores</h2>
+
+        <div id="playersList">
+        </div>
+
+      </div>
+
+
+      <!-- Puntos -->
+
+      <div class="panel">
+
+        <h2>Puntuación</h2>
+
+        <div id="pointsList">
+        </div>
+
+      </div>
+
+
+      <!-- Cola -->
+
+      <div
+        id="queuePanel"
+        class="panel hidden"
+      >
+
+        <div class="panel-title-row">
+
+          <h2>
+            Solicitudes para entrar
+          </h2>
+
+          <span id="queueCount">
+            0
+          </span>
+
+        </div>
+
+        <div id="queueList">
+        </div>
+
+      </div>
+
+
+      <!-- Controles del anfitrión -->
+
+      <div
+        id="hostControls"
+        class="panel hidden"
+      >
+
+        <h2>
+          Controles del anfitrión
+        </h2>
+
+        <button
+          id="startGameButton"
+          class="primary-button"
+        >
+          Iniciar partida
+        </button>
+
+        <button
+          id="closeRoomButton"
+          class="danger-button"
+        >
+          Cerrar sala
+        </button>
+
+      </div>
+
+
+      <!-- Controles del jugador -->
+
+      <div
+        id="guestControls"
+        class="panel hidden"
+      >
+
+        <button
+          id="leaveRoomButton"
+          class="danger-button"
+        >
+          Salir de la sala
+        </button>
+
+      </div>
+
+
+      <p
+        id="lobbyMessage"
+        class="message"
+      ></p>
+
+    </section>
+
+
+    <!-- =========================
+         PANTALLA DE PARTIDA
+    ========================== -->
+
+    <section
+      id="gameView"
+      class="view hidden"
+    >
+
+      <div class="game-header">
+
+        <h1>
+          Adivina Quien Coso Soy
+        </h1>
+
+        <div class="game-status">
+
+          <div class="status-box">
+
+            <span>
+              Ronda
+            </span>
+
+            <strong id="gameRound">
+              1
+            </strong>
+
+          </div>
+
+
+          <div class="status-box">
+
+            <span>
+              Turno de
+            </span>
+
+            <strong id="gameTurnPlayer">
+              -
+            </strong>
+
           </div>
 
         </div>
 
       </div>
 
+
+      <!-- Estado de la partida -->
+
+      <div class="panel">
+
+        <h2>
+          Partida
+        </h2>
+
+        <p id="gameMessage">
+          La partida ha comenzado.
+        </p>
+
+      </div>
+
+
+      <!-- Jugadores -->
+
+      <div class="panel">
+
+        <h2>
+          Jugadores
+        </h2>
+
+        <div id="gamePlayersList">
+        </div>
+
+      </div>
+
+
+      <!-- Zona que posteriormente contendrá
+           el tablero de 15 personajes -->
+
+      <div class="panel">
+
+        <h2>
+          Tablero
+        </h2>
+
+        <div
+          id="gameBoard"
+          class="game-board-placeholder"
+        >
+
+          <p>
+            El tablero de personajes se añadirá
+            en el siguiente paso.
+          </p>
+
+        </div>
+
+      </div>
+
+
+      <!-- Controles de turno -->
+
+      <div
+        id="gameControls"
+        class="panel"
+      >
+
+        <button
+          id="passTurnButton"
+          class="secondary-button"
+        >
+          PASAR
+        </button>
+
+        <button
+          id="askQuestionButton"
+          class="primary-button"
+        >
+          ¿PREGUNTAR?
+        </button>
+
+        <button
+          id="guessButton"
+          class="danger-button"
+        >
+          ADIVINAR
+        </button>
+
+      </div>
+
+
+      <p
+        id="gameMessageBottom"
+        class="message"
+      ></p>
+
     </section>
+
 
   </main>
 
 
-  <div id="toast" class="toast"></div>
-
+  <!-- Socket.IO -->
 
   <script src="/socket.io/socket.io.js"></script>
+
+  <!-- Aplicación -->
+
   <script src="/js/app.js"></script>
 
 </body>
