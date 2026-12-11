@@ -12,7 +12,11 @@ body {
 body {
     background: #0f1115;
     color: #ffffff;
-    font-family: Arial, Helvetica, sans-serif;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
 }
 
 button,
@@ -24,6 +28,10 @@ button {
     cursor: pointer;
 }
 
+/* -----------------------------------------------
+   CONTENEDOR PRINCIPAL
+------------------------------------------------ */
+
 .main-container {
     min-height: 100vh;
 
@@ -33,6 +41,10 @@ button {
 
     padding: 20px;
 }
+
+/* -----------------------------------------------
+   TARJETA PRINCIPAL
+------------------------------------------------ */
 
 .welcome-card {
     width: 100%;
@@ -47,15 +59,23 @@ button {
 
     text-align: center;
 
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.35);
+    box-shadow:
+        0 15px 40px
+        rgba(0, 0, 0, 0.35);
 }
+
+/* -----------------------------------------------
+   TITULO
+------------------------------------------------ */
 
 h1 {
     margin: 0;
 
     color: #f0b90b;
 
-    font-size: clamp(28px, 7vw, 42px);
+    font-size:
+        clamp(28px, 7vw, 42px);
+
     line-height: 1.1;
 }
 
@@ -65,6 +85,10 @@ h1 {
 
     color: #aeb6c7;
 }
+
+/* -----------------------------------------------
+   NOMBRE
+------------------------------------------------ */
 
 .name-section {
     text-align: left;
@@ -112,8 +136,8 @@ h1 {
     font-weight: bold;
 }
 
-.name-section button:active {
-    transform: scale(0.99);
+.name-section button:hover {
+    filter: brightness(1.1);
 }
 
 .status {
@@ -125,6 +149,10 @@ h1 {
 
     font-size: 14px;
 }
+
+/* -----------------------------------------------
+   BOTONES PRINCIPALES
+------------------------------------------------ */
 
 .main-buttons {
     display: grid;
@@ -141,6 +169,7 @@ h1 {
     border-radius: 12px;
 
     font-weight: bold;
+
     border: none;
 }
 
@@ -155,10 +184,13 @@ h1 {
 }
 
 .primary-button:hover,
-.secondary-button:hover,
-.name-section button:hover {
+.secondary-button:hover {
     filter: brightness(1.1);
 }
+
+/* -----------------------------------------------
+   ESTADO DEL SERVIDOR
+------------------------------------------------ */
 
 .server-status {
     margin-top: 25px;
@@ -169,6 +201,89 @@ h1 {
     font-size: 13px;
 }
 
+.server-status.online {
+    color: #72d572;
+}
+
+.server-status.offline {
+    color: #ff6b6b;
+}
+
+/* -----------------------------------------------
+   JUGADORES CONECTADOS
+------------------------------------------------ */
+
+.connected-players {
+    margin-top: 25px;
+
+    padding-top: 20px;
+
+    border-top: 1px solid #303747;
+
+    text-align: left;
+}
+
+.connected-players.hidden {
+    display: none;
+}
+
+.players-header {
+    display: flex;
+
+    justify-content: space-between;
+    align-items: center;
+
+    gap: 10px;
+
+    margin-bottom: 12px;
+}
+
+.players-header h2 {
+    margin: 0;
+
+    font-size: 16px;
+}
+
+.players-count {
+    color: #8f9aae;
+
+    font-size: 12px;
+
+    text-align: right;
+}
+
+.connected-players-list {
+    display: grid;
+
+    gap: 8px;
+}
+
+.connected-player {
+    padding: 10px 12px;
+
+    background: #10131a;
+
+    border: 1px solid #303747;
+
+    border-radius: 9px;
+
+    color: #dfe4ee;
+
+    font-size: 14px;
+}
+
+.connected-player.current-player {
+    border-color: #4b7cff;
+
+    color: #ffffff;
+
+    font-weight: bold;
+}
+
+/* -----------------------------------------------
+   RESPONSIVE
+------------------------------------------------ */
+
 @media (max-width: 480px) {
 
     .main-container {
@@ -177,10 +292,21 @@ h1 {
 
     .welcome-card {
         padding: 24px 18px;
+
         border-radius: 14px;
     }
 
     h1 {
         font-size: 31px;
+    }
+
+    .players-header {
+        align-items: flex-start;
+
+        flex-direction: column;
+    }
+
+    .players-count {
+        text-align: left;
     }
 }
