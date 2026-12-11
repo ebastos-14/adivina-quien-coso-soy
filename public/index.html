@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
+
     <meta charset="UTF-8">
 
     <meta
@@ -10,7 +12,11 @@
 
     <title>Adivina Quien Coso Soy</title>
 
-    <link rel="stylesheet" href="/css/style.css">
+    <link
+        rel="stylesheet"
+        href="/css/style.css"
+    >
+
 </head>
 
 <body>
@@ -19,11 +25,15 @@
 
         <section class="welcome-card">
 
-            <h1>Adivina Quien Coso Soy</h1>
+            <h1>
+                Adivina Quien Coso Soy
+            </h1>
 
             <p class="subtitle">
                 Juego multijugador
             </p>
+
+            <!-- NOMBRE -->
 
             <div class="name-section">
 
@@ -43,9 +53,14 @@
                     Guardar
                 </button>
 
-                <p id="nameStatus" class="status"></p>
+                <p
+                    id="nameStatus"
+                    class="status"
+                ></p>
 
             </div>
+
+            <!-- BOTONES -->
 
             <div class="main-buttons">
 
@@ -65,16 +80,49 @@
 
             </div>
 
-            <p id="serverStatus" class="server-status">
+            <!-- ESTADO DEL SERVIDOR -->
+
+            <p
+                id="serverStatus"
+                class="server-status"
+            >
                 Conectando con el servidor...
             </p>
+
+            <!-- JUGADORES CONECTADOS -->
+
+            <section
+                id="connectedPlayersContainer"
+                class="connected-players hidden"
+            >
+
+                <div class="players-header">
+
+                    <h2>
+                        Conexiones de prueba
+                    </h2>
+
+                    <span class="players-count">
+                        0 jugadores conectados
+                    </span>
+
+                </div>
+
+                <div
+                    id="connectedPlayersList"
+                    class="connected-players-list"
+                ></div>
+
+            </section>
 
         </section>
 
     </main>
 
     <script src="/socket.io/socket.io.js"></script>
+
     <script src="/js/app.js"></script>
 
 </body>
+
 </html>
