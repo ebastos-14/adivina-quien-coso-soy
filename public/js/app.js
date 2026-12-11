@@ -890,15 +890,24 @@ function renderRoom(
         mySocketId;
 
 
-    if (amHost) {
 
+    if (amHost) {
+    
         closeRoomButton.classList.remove(
             "hidden"
         );
-
+    
+        leaveRoomButton.classList.add(
+            "hidden"
+        );
+    
     } else {
-
+        
         closeRoomButton.classList.add(
+            "hidden"
+        );
+    
+        leaveRoomButton.classList.remove(
             "hidden"
         );
     }
