@@ -960,21 +960,23 @@ socket.on(
     "roomClosed",
     () => {
 
-        currentRoom =
-            null;
+        // Limpiar el estado de la sala
+        currentRoom = null;
 
+        // Limpiar información visual
+        currentRoomName.textContent = "Sala";
+        currentRoomCode.textContent = "------";
+        currentRoomType.textContent = "----";
+        currentRoomPlayers.textContent = "0/0";
+        roomPlayersList.innerHTML = "";
 
-        alert(
-            "La sala ha sido cerrada."
-        );
+        // Volver directamente al inicio
+        showView(homeView);
 
-
-        showView(
-            homeView
-        );
+        // Actualizar la lista de salas
+        requestRoomList();
     }
 );
-
 
 /*
  * ========================================
