@@ -1,1471 +1,1082 @@
 const socket = io();
 
-
-/* =========================================
-   VISTAS
-========================================= */
+let playerName = localStorage.getItem("cosoPlayerName") || "";
+let currentRoom = null;
+let currentView = "home";
 
 const views = {
-
-    home:
-        document.getElementById("homeView"),
-
-    create:
-        document.getElementById("createRoomView"),
-
-    list:
-        document.getElementById("roomListView"),
-
-    private:
-        document.getElementById("privateRoomView"),
-
-    room:
-        document.getElementById("roomView")
+  home: document.getElementById("homeView"),
+  create: document.getElementById("createView"),
+  roomList: document.getElementById("roomListView"),
+  privateJoin: document.getElementById("privateJoinView"),
+  room: document.getElementById("roomView"),
+  game: document.getElementById("gameView")
 };
 
 
-/* =========================================
+/* ==========================================================
    ELEMENTOS
-========================================= */
+========================================================== */
 
-const playerNameInput =
-    document.getElementById("playerName");
+const playerNameInput = document.getElementById("playerName");
+const savedNameText = document.getElementById("savedName");
 
-const saveNameButton =
-    document.getElementById("saveNameButton");
+const saveNameButton = document.getElementById("saveNameButton");
 
-const savedName =
-    document.getElementById("savedName");
+const createRoomButton = document.getElementById("createRoomButton");
+const joinRoomButton = document.getElementById("joinRoomButton");
 
-const createRoomButton =
-    document.getElementById("createRoomButton");
+const backFromCreateButton =
+  document.getElementById("backFromCreateButton");
 
-const joinRoomButton =
-    document.getElementById("joinRoomButton");
+const confirmCreateButton =
+  document.getElementById("confirmCreateButton");
 
 const roomNameInput =
-    document.getElementById("roomName");
+  document.getElementById("roomName");
 
 const roomTypeSelect =
-    document.getElementById("roomType");
+  document.getElementById("roomType");
 
 const maxPlayersSelect =
-    document.getElementById("maxPlayers");
+  document.getElementById("maxPlayers");
 
-const confirmCreateRoomButton =
-    document.getElementById(
-        "confirmCreateRoomButton"
-    );
-
-const cancelCreateRoomButton =
-    document.getElementById(
-        "cancelCreateRoomButton"
-    );
-
-const roomList =
-    document.getElementById("roomList");
-
-const refreshRoomsButton =
-    document.getElementById(
-        "refreshRoomsButton"
-    );
-
-const joinPrivateFromListButton =
-    document.getElementById(
-        "joinPrivateFromListButton"
-    );
-
-const backFromRoomListButton =
-    document.getElementById(
-        "backFromRoomListButton"
-    );
+const backFromListButton =
+  document.getElementById("backFromListButton");
 
 const privateRoomCodeInput =
-    document.getElementById(
-        "privateRoomCode"
-    );
+  document.getElementById("privateRoomCode");
+
+const backFromPrivateButton =
+  document.getElementById("backFromPrivateButton");
 
 const confirmPrivateJoinButton =
-    document.getElementById(
-        "confirmPrivateJoinButton"
-    );
+  document.getElementById("confirmPrivateJoinButton");
 
-const cancelPrivateJoinButton =
-    document.getElementById(
-        "cancelPrivateJoinButton"
-    );
+const roomTitle =
+  document.getElementById("roomTitle");
 
-const currentRoomName =
-    document.getElementById(
-        "currentRoomName"
-    );
+const roomStatus =
+  document.getElementById("roomStatus");
 
-const currentRoomType =
-    document.getElementById(
-        "currentRoomType"
-    );
+const roomCode =
+  document.getElementById("roomCode");
 
-const currentRoomCode =
-    document.getElementById(
-        "currentRoomCode"
-    );
+const playerCount =
+  document.getElementById("playerCount");
 
-const roomPlayerCount =
-    document.getElementById(
-        "roomPlayerCount"
-    );
-
-const playersList =
-    document.getElementById(
-        "playersList"
-    );
-
-const closeRoomButton =
-    document.getElementById(
-        "closeRoomButton"
-    );
-
-const leaveRoomButton =
-    document.getElementById(
-        "leaveRoomButton"
-    );
-
-const cancelQueueButton =
-    document.getElementById(
-        "cancelQueueButton"
-    );
+const roomStateLabel =
+  document.getElementById("roomStateLabel");
 
 const queueSection =
-    document.getElementById(
-        "queueSection"
-    );
-
-const queueList =
-    document.getElementById(
-        "queueList"
-    );
+  document.getElementById("queueSection");
 
 const queueCount =
-    document.getElementById(
-        "queueCount"
-    );
+  document.getElementById("queueCount");
 
-const serverStatus =
-    document.getElementById(
-        "serverStatus"
-    );
+const queueList =
+  document.getElementById("queueList");
+
+const playersTableBody =
+  document.getElementById("playersTableBody");
+
+const hostControls =
+  document.getElementById("hostControls");
+
+const guestControls =
+  document.getElementById("guestControls");
+
+const startGameButton =
+  document.getElementById("startGameButton");
+
+const closeRoomButton =
+  document.getElementById("closeRoomButton");
+
+const leaveRoomButton =
+  document.getElementById("leaveRoomButton");
+
+const roomList =
+  document.getElementById("roomList");
+
+const gameRound =
+  document.getElementById("gameRound");
+
+const gameTurnPlayer =
+  document.getElementById("gameTurnPlayer");
+
+const gamePlayersList =
+  document.getElementById("gamePlayersList");
+
+const toast =
+  document.getElementById("toast");
 
 
-/* =========================================
-   ESTADO LOCAL
-========================================= */
-
-const PLAYER_NAME_KEY =
-    "adivinaCosoSoy_playerName";
-
-let playerName = "";
-let currentRoom = null;
-let isRegistered = false;
-let waitingForRoom = false;
-
-
-/* =========================================
+/* ==========================================================
    UTILIDADES
-========================================= */
+========================================================== */
 
-function showView(view) {
+function showView(viewName) {
 
-    Object.values(views).forEach(
-        (element) => {
-            element.classList.add(
-                "hidden"
-            );
-        }
-    );
+  Object.values(views).forEach(view => {
+    view.classList.remove("active");
+  });
 
-    view.classList.remove(
-        "hidden"
-    );
+  const target = views[viewName];
+
+  if (!target) {
+    return;
+  }
+
+  target.classList.add("active");
+
+  currentView = viewName;
 }
 
 
-function getSavedPlayerName() {
+function showToast(message) {
 
-    return localStorage.getItem(
-        PLAYER_NAME_KEY
-    ) || "";
+  toast.textContent = message;
+
+  toast.classList.add("visible");
+
+  clearTimeout(showToast.timeout);
+
+  showToast.timeout = setTimeout(() => {
+    toast.classList.remove("visible");
+  }, 2500);
 }
 
 
-function savePlayerName(name) {
+function escapeHtml(text) {
 
-    localStorage.setItem(
-        PLAYER_NAME_KEY,
-        name
-    );
+  const div = document.createElement("div");
+
+  div.textContent = text;
+
+  return div.innerHTML;
 }
 
 
-function updateHomeButtons() {
+function ensureRegistered() {
 
-    const enabled =
-        isRegistered &&
-        playerName.trim().length >= 2;
+  if (!playerName) {
+    showToast("Primero guarda tu nombre.");
+    return false;
+  }
 
-    createRoomButton.disabled =
-        !enabled;
+  socket.emit("registerPlayer", {
+    name: playerName
+  });
 
-    joinRoomButton.disabled =
-        !enabled;
+  return true;
 }
 
 
-function clearRoomInterface() {
-
-    currentRoom = null;
-    waitingForRoom = false;
-
-    currentRoomName.textContent =
-        "Sala";
-
-    currentRoomType.textContent =
-        "";
-
-    currentRoomCode.textContent =
-        "------";
-
-    roomPlayerCount.textContent =
-        "0/6";
-
-
-    playersList.innerHTML = `
-        <p class="status-text">
-            Esperando jugadores...
-        </p>
-    `;
-
-
-    queueList.innerHTML = `
-        <p class="status-text">
-            No hay solicitudes.
-        </p>
-    `;
-
-
-    queueCount.textContent =
-        "0";
-
-
-    queueSection.classList.add(
-        "hidden"
-    );
-
-    closeRoomButton.classList.add(
-        "hidden"
-    );
-
-    leaveRoomButton.classList.add(
-        "hidden"
-    );
-
-    cancelQueueButton.classList.add(
-        "hidden"
-    );
-}
-
-
-/* =========================================
+/* ==========================================================
    NOMBRE
-========================================= */
+========================================================== */
 
-const savedPlayerName =
-    getSavedPlayerName();
+function updateSavedName() {
 
+  playerNameInput.value = playerName;
 
-if (savedPlayerName) {
+  if (playerName) {
 
-    playerNameInput.value =
-        savedPlayerName;
+    savedNameText.textContent =
+      `Nombre guardado: ${playerName}`;
 
-    savedName.textContent =
-        `Nombre guardado: ${savedPlayerName}`;
+  } else {
+
+    savedNameText.textContent =
+      "No hay nombre guardado.";
+
+  }
 }
 
 
-saveNameButton.addEventListener(
-    "click",
-    () => {
+saveNameButton.addEventListener("click", () => {
 
-        const name =
-            playerNameInput.value.trim();
+  const name = playerNameInput.value.trim();
 
+  if (!name) {
 
-        if (name.length < 2) {
+    showToast("Escribe un nombre.");
 
-            alert(
-                "El nombre debe tener al menos 2 caracteres."
-            );
+    return;
+  }
 
-            return;
-        }
+  if (name.length > 20) {
 
+    showToast("El nombre no puede superar 20 caracteres.");
 
-        if (name.length > 20) {
+    return;
+  }
 
-            alert(
-                "El nombre no puede superar los 20 caracteres."
-            );
+  playerName = name;
 
-            return;
-        }
+  localStorage.setItem(
+    "cosoPlayerName",
+    playerName
+  );
 
+  updateSavedName();
 
-        playerName = name;
+  socket.emit("registerPlayer", {
+    name: playerName
+  });
 
-        savePlayerName(
-            playerName
-        );
+  showToast("Nombre guardado.");
 
-
-        if (socket.connected) {
-
-            socket.emit(
-                "registerPlayer",
-                {
-                    name: playerName
-                }
-            );
-        }
+});
 
 
-        savedName.textContent =
-            `Nombre guardado: ${playerName}`;
-    }
-);
+/* ==========================================================
+   INICIO
+========================================================== */
+
+createRoomButton.addEventListener("click", () => {
+
+  if (!ensureRegistered()) {
+    return;
+  }
+
+  showView("create");
+
+});
 
 
-/* =========================================
-   CONEXIÓN
-========================================= */
+joinRoomButton.addEventListener("click", () => {
 
-socket.on(
-    "connect",
-    () => {
+  if (!ensureRegistered()) {
+    return;
+  }
 
-        serverStatus.textContent =
-            "Servidor conectado";
+  showView("roomList");
 
+  socket.emit("requestRoomList");
 
-        const savedName =
-            getSavedPlayerName();
+});
 
 
-        if (savedName) {
-
-            playerName =
-                savedName;
-
-
-            socket.emit(
-                "registerPlayer",
-                {
-                    name: playerName
-                }
-            );
-        }
-    }
-);
-
-
-socket.on(
-    "disconnect",
-    () => {
-
-        isRegistered =
-            false;
-
-
-        serverStatus.textContent =
-            "Servidor desconectado";
-
-
-        updateHomeButtons();
-    }
-);
-
-
-socket.on(
-    "playerRegistered",
-    (data) => {
-
-        isRegistered =
-            true;
-
-
-        playerName =
-            data.name;
-
-
-        savePlayerName(
-            playerName
-        );
-
-
-        updateHomeButtons();
-
-
-        savedName.textContent =
-            `Nombre guardado: ${playerName}`;
-
-
-        serverStatus.textContent =
-            "Servidor conectado";
-    }
-);
-
-
-/* =========================================
+/* ==========================================================
    CREAR SALA
-========================================= */
+========================================================== */
 
-createRoomButton.addEventListener(
-    "click",
-    () => {
+backFromCreateButton.addEventListener("click", () => {
 
-        if (!isRegistered) {
+  showView("home");
 
-            alert(
-                "Primero debes guardar tu nombre."
-            );
-
-            return;
-        }
+});
 
 
-        roomNameInput.value =
-            "";
+confirmCreateButton.addEventListener("click", () => {
 
-        roomTypeSelect.value =
-            "public";
+  if (!playerName) {
 
-        maxPlayersSelect.value =
-            "6";
+    showToast("Primero guarda tu nombre.");
 
+    return;
+  }
 
-        showView(
-            views.create
-        );
-    }
-);
+  const name =
+    roomNameInput.value.trim();
 
+  if (!name) {
 
-cancelCreateRoomButton.addEventListener(
-    "click",
-    () => {
+    showToast("Escribe un nombre para la sala.");
 
-        showView(
-            views.home
-        );
-    }
-);
+    return;
+  }
 
+  const type =
+    roomTypeSelect.value;
 
-confirmCreateRoomButton.addEventListener(
-    "click",
-    () => {
+  const maxPlayers =
+    Number(maxPlayersSelect.value);
 
-        const name =
-            roomNameInput.value.trim();
+  socket.emit("createRoom", {
+    name,
+    type,
+    maxPlayers
+  });
 
-        const type =
-            roomTypeSelect.value;
-
-        const maxPlayers =
-            Number(
-                maxPlayersSelect.value
-            );
+});
 
 
-        if (name.length < 2) {
-
-            alert(
-                "El nombre de la sala debe tener al menos 2 caracteres."
-            );
-
-            return;
-        }
-
-
-        socket.emit(
-            "createRoom",
-            {
-                name,
-                type,
-                maxPlayers
-            }
-        );
-    }
-);
-
-
-/* =========================================
+/* ==========================================================
    LISTA DE SALAS
-========================================= */
+========================================================== */
 
-joinRoomButton.addEventListener(
-    "click",
-    () => {
+backFromListButton.addEventListener("click", () => {
 
-        if (!isRegistered) {
+  showView("home");
 
-            alert(
-                "Primero debes guardar tu nombre."
-            );
+});
 
-            return;
+
+function renderRoomList(rooms) {
+
+  roomList.innerHTML = "";
+
+  if (!rooms.length) {
+
+    roomList.innerHTML = `
+      <p class="empty-message">
+        No hay salas disponibles.
+      </p>
+    `;
+
+    return;
+  }
+
+  rooms.forEach(room => {
+
+    const item =
+      document.createElement("div");
+
+    item.className = "room-list-item";
+
+    const isFull =
+      room.playerCount >= room.maxPlayers;
+
+    const isPlaying =
+      room.state !== "lobby";
+
+    item.innerHTML = `
+      <div class="room-list-info">
+
+        <strong>
+          ${escapeHtml(room.name)}
+        </strong>
+
+        <span>
+          ${room.playerCount}/${room.maxPlayers} jugadores
+        </span>
+
+        <span>
+          ${room.type === "private"
+            ? "Privada"
+            : "Pública"}
+        </span>
+
+        ${
+          room.queueCount > 0
+            ? `<span>${room.queueCount} esperando</span>`
+            : ""
         }
 
+      </div>
 
-        socket.emit(
-            "requestRoomList"
-        );
-
-
-        showView(
-            views.list
-        );
-    }
-);
-
-
-refreshRoomsButton.addEventListener(
-    "click",
-    () => {
-
-        socket.emit(
-            "requestRoomList"
-        );
-    }
-);
-
-
-backFromRoomListButton.addEventListener(
-    "click",
-    () => {
-
-        showView(
-            views.home
-        );
-    }
-);
-
-
-joinPrivateFromListButton.addEventListener(
-    "click",
-    () => {
-
-        privateRoomCodeInput.value =
-            "";
-
-        showView(
-            views.private
-        );
-    }
-);
-
-
-/* =========================================
-   MOSTRAR SALAS
-========================================= */
-
-socket.on(
-    "roomList",
-    (rooms) => {
-
-        if (!Array.isArray(rooms)) {
-            rooms = [];
+      <button
+        class="primary-button room-join-button"
+        data-room-id="${room.id}"
+        ${isFull || isPlaying ? "disabled" : ""}
+      >
+        ${
+          isPlaying
+            ? "En partida"
+            : isFull
+              ? "Llena"
+              : "Solicitar entrada"
         }
+      </button>
+    `;
 
+    roomList.appendChild(item);
 
-        if (rooms.length === 0) {
+  });
 
-            roomList.innerHTML = `
-                <p class="status-text">
-                    No hay salas públicas disponibles.
-                </p>
-            `;
+  roomList
+    .querySelectorAll(".room-join-button")
+    .forEach(button => {
 
-            return;
-        }
+      button.addEventListener("click", () => {
 
+        const roomId =
+          button.dataset.roomId;
 
-        roomList.innerHTML =
-            "";
+        socket.emit("joinPublicRoom", {
+          roomId
+        });
 
+      });
 
-        rooms.forEach(
-            (room) => {
+    });
 
-                const roomElement =
-                    document.createElement(
-                        "div"
-                    );
+}
 
-                roomElement.className =
-                    "room-list-item";
 
+/* ==========================================================
+   UNIRSE A PRIVADA
+========================================================== */
 
-                const roomInformation =
-                    document.createElement(
-                        "div"
-                    );
+backFromPrivateButton.addEventListener("click", () => {
 
-                roomInformation.className =
-                    "room-list-information";
+  showView("roomList");
 
+});
 
-                const title =
-                    document.createElement(
-                        "strong"
-                    );
 
-                title.textContent =
-                    room.name;
+confirmPrivateJoinButton.addEventListener("click", () => {
 
+  const code =
+    privateRoomCodeInput.value.trim().toUpperCase();
 
-                const players =
-                    document.createElement(
-                        "span"
-                    );
+  if (!code) {
 
-                players.textContent =
-                    `${room.playerCount}/${room.maxPlayers} jugadores`;
+    showToast("Escribe el código de la sala.");
 
+    return;
+  }
 
-                roomInformation.appendChild(
-                    title
-                );
+  socket.emit("joinPrivateRoom", {
+    code
+  });
 
-                roomInformation.appendChild(
-                    players
-                );
+});
 
 
-                const joinButton =
-                    document.createElement(
-                        "button"
-                    );
+/* ==========================================================
+   ROOM STATE
+========================================================== */
 
-                joinButton.textContent =
-                    "Solicitar entrada";
+socket.on("roomState", room => {
 
+  currentRoom = room;
 
-                joinButton.disabled =
-                    room.playerCount >=
-                    room.maxPlayers;
+  /*
+   * Si ya comenzó la partida, mostramos
+   * directamente la vista de juego.
+   */
+  if (
+    room.state === "playing" &&
+    room.players.some(player => player.id === socket.id)
+  ) {
 
+    renderGame(room);
 
-                joinButton.addEventListener(
-                    "click",
-                    () => {
+    showView("game");
 
-                        socket.emit(
-                            "joinPublicRoom",
-                            {
-                                roomId:
-                                    room.id
-                            }
-                        );
-                    }
-                );
+    return;
+  }
 
+  /*
+   * Solo mostramos la sala si realmente
+   * pertenecemos a ella.
+   */
+  if (
+    room.players.some(player => player.id === socket.id)
+  ) {
 
-                roomElement.appendChild(
-                    roomInformation
-                );
+    renderRoom(room);
 
-                roomElement.appendChild(
-                    joinButton
-                );
+    showView("room");
 
+  }
 
-                roomList.appendChild(
-                    roomElement
-                );
-            }
-        );
-    }
-);
+});
 
-
-/* =========================================
-   SALA PRIVADA
-========================================= */
-
-cancelPrivateJoinButton.addEventListener(
-    "click",
-    () => {
-
-        showView(
-            views.list
-        );
-    }
-);
-
-
-privateRoomCodeInput.addEventListener(
-    "input",
-    () => {
-
-        privateRoomCodeInput.value =
-            privateRoomCodeInput.value
-                .toUpperCase()
-                .replace(
-                    /[^A-Z0-9]/g,
-                    ""
-                )
-                .slice(
-                    0,
-                    6
-                );
-    }
-);
-
-
-confirmPrivateJoinButton.addEventListener(
-    "click",
-    () => {
-
-        const code =
-            privateRoomCodeInput.value.trim();
-
-
-        if (code.length !== 6) {
-
-            alert(
-                "El código debe tener 6 caracteres."
-            );
-
-            return;
-        }
-
-
-        socket.emit(
-            "joinPrivateRoom",
-            {
-                code
-            }
-        );
-    }
-);
-
-
-/* =========================================
-   SOLICITUD ENVIADA
-========================================= */
-
-socket.on(
-    "joinRequestSent",
-    (data) => {
-
-        waitingForRoom =
-            true;
-
-
-        alert(
-            `Solicitud enviada a "${data.roomName}".\n\nEspera a que el anfitrión te acepte.`
-        );
-
-
-        showView(
-            views.home
-        );
-    }
-);
-
-
-/* =========================================
-   SOLICITUD ACEPTADA
-========================================= */
-
-socket.on(
-    "joinRequestAccepted",
-    () => {
-
-        waitingForRoom =
-            false;
-
-        /*
-         * El servidor enviará inmediatamente
-         * roomState y ese evento abrirá
-         * visualmente el lobby.
-         */
-    }
-);
-
-
-/* =========================================
-   SOLICITUD RECHAZADA
-========================================= */
-
-socket.on(
-    "joinRequestRejected",
-    (data) => {
-
-        waitingForRoom =
-            false;
-
-
-        alert(
-            `El anfitrión rechazó tu solicitud para "${data.roomName}".`
-        );
-    }
-);
-
-
-/* =========================================
-   CANCELAR COLA
-========================================= */
-
-cancelQueueButton.addEventListener(
-    "click",
-    () => {
-
-        socket.emit(
-            "cancelJoinRequest"
-        );
-    }
-);
-
-
-socket.on(
-    "queueCancelled",
-    () => {
-
-        waitingForRoom =
-            false;
-
-
-        clearRoomInterface();
-
-
-        showView(
-            views.home
-        );
-    }
-);
-
-
-/* =========================================
-   ESTADO DE SALA
-========================================= */
-
-socket.on(
-    "roomState",
-    (room) => {
-
-        currentRoom =
-            room;
-
-
-        renderRoom(
-            room
-        );
-
-
-        /*
-         * Si estamos esperando una solicitud,
-         * todavía no mostramos la sala.
-         *
-         * Solo mostramos el lobby cuando
-         * realmente estamos dentro.
-         */
-
-        const amPlayer =
-            room.players.some(
-                (player) =>
-                    player.id === socket.id
-            );
-
-
-        if (amPlayer) {
-
-            waitingForRoom =
-                false;
-
-            showView(
-                views.room
-            );
-        }
-    }
-);
-
-
-/* =========================================
-   RENDERIZAR SALA
-========================================= */
 
 function renderRoom(room) {
 
-    currentRoomName.textContent =
-        room.name;
+  roomTitle.textContent =
+    room.name;
 
+  roomCode.textContent =
+    room.code;
 
-    currentRoomType.textContent =
-        room.type === "public"
-            ? "Sala pública"
-            : "Sala privada";
+  playerCount.textContent =
+    `${room.playerCount}/${room.maxPlayers}`;
 
+  const stateText =
+    room.state === "playing"
+      ? "Partida"
+      : "Lobby";
 
-    currentRoomCode.textContent =
-        room.code;
+  roomStatus.textContent =
+    stateText;
 
+  roomStateLabel.textContent =
+    stateText;
 
-    roomPlayerCount.textContent =
-        `${room.playerCount}/${room.maxPlayers}`;
 
+  /*
+   * Cola:
+   * solamente la mostramos al anfitrión.
+   */
 
-    const amHost =
-        room.hostId === socket.id;
+  const isHost =
+    room.hostId === socket.id;
 
+  if (isHost) {
 
-    const amPlayer =
-        room.players.some(
-            (player) =>
-                player.id === socket.id
-        );
+    queueSection.classList.remove("hidden");
 
+    renderQueue(room.queue);
 
-    /* =====================================
-       COLA
-    ===================================== */
+  } else {
 
-    if (amHost) {
+    queueSection.classList.add("hidden");
 
-        queueSection.classList.remove(
-            "hidden"
-        );
+  }
 
-        renderQueue(
-            room.queue || []
-        );
 
-    } else {
+  /*
+   * Tabla de jugadores.
+   */
 
-        queueSection.classList.add(
-            "hidden"
-        );
-    }
+  renderPlayers(room.players, isHost);
 
 
-    /* =====================================
-       TABLA DE JUGADORES
-    ===================================== */
+  /*
+   * Controles del host.
+   */
 
-    playersList.innerHTML =
-        "";
+  if (isHost && room.state === "lobby") {
 
+    hostControls.classList.remove("hidden");
 
-    if (
-        !Array.isArray(room.players) ||
-        room.players.length === 0
-    ) {
+    guestControls.classList.add("hidden");
 
-        playersList.innerHTML = `
-            <p class="status-text">
-                No hay jugadores.
-            </p>
-        `;
+    /*
+     * Se puede iniciar únicamente con
+     * el mínimo de jugadores.
+     */
 
-    } else {
+    startGameButton.disabled =
+      room.playerCount < 2;
 
-        room.players.forEach(
-            (player) => {
+  } else {
 
-                const row =
-                    document.createElement(
-                        "div"
-                    );
+    hostControls.classList.add("hidden");
 
-                row.className =
-                    "player-row";
+  }
 
 
-                const playerInformation =
-                    document.createElement(
-                        "div"
-                    );
+  /*
+   * Controles del invitado.
+   */
 
-                playerInformation.className =
-                    "player-information";
+  if (!isHost && room.state === "lobby") {
 
+    guestControls.classList.remove("hidden");
 
-                const playerNameElement =
-                    document.createElement(
-                        "strong"
-                    );
+  } else {
 
-                playerNameElement.textContent =
-                    player.name;
+    guestControls.classList.add("hidden");
 
+  }
 
-                playerInformation.appendChild(
-                    playerNameElement
-                );
-
-
-                if (player.isHost) {
-
-                    const hostLabel =
-                        document.createElement(
-                            "span"
-                        );
-
-                    hostLabel.className =
-                        "host-label";
-
-                    hostLabel.textContent =
-                        "ANFITRIÓN";
-
-
-                    playerInformation.appendChild(
-                        hostLabel
-                    );
-                }
-
-
-                const currentPoints =
-                    document.createElement(
-                        "span"
-                    );
-
-                currentPoints.textContent =
-                    player.currentGamePoints ??
-                    0;
-
-
-                const totalPoints =
-                    document.createElement(
-                        "span"
-                    );
-
-                totalPoints.textContent =
-                    player.totalPoints ??
-                    0;
-
-
-                const action =
-                    document.createElement(
-                        "div"
-                    );
-
-
-                if (
-                    amHost &&
-                    player.id !== socket.id
-                ) {
-
-                    const kickButton =
-                        document.createElement(
-                            "button"
-                        );
-
-                    kickButton.textContent =
-                        "Expulsar";
-
-                    kickButton.className =
-                        "danger small-button";
-
-
-                    kickButton.addEventListener(
-                        "click",
-                        () => {
-
-                            const confirmed =
-                                confirm(
-                                    `¿Expulsar a ${player.name} de la sala?`
-                                );
-
-
-                            if (!confirmed) {
-                                return;
-                            }
-
-
-                            socket.emit(
-                                "kickPlayer",
-                                {
-                                    playerId:
-                                        player.id
-                                }
-                            );
-                        }
-                    );
-
-
-                    action.appendChild(
-                        kickButton
-                    );
-                }
-
-
-                row.appendChild(
-                    playerInformation
-                );
-
-                row.appendChild(
-                    currentPoints
-                );
-
-                row.appendChild(
-                    totalPoints
-                );
-
-                row.appendChild(
-                    action
-                );
-
-
-                playersList.appendChild(
-                    row
-                );
-            }
-        );
-    }
-
-
-    /* =====================================
-       BOTONES
-    ===================================== */
-
-    if (amHost) {
-
-        closeRoomButton.classList.remove(
-            "hidden"
-        );
-
-        leaveRoomButton.classList.add(
-            "hidden"
-        );
-
-        cancelQueueButton.classList.add(
-            "hidden"
-        );
-
-    } else if (amPlayer) {
-
-        closeRoomButton.classList.add(
-            "hidden"
-        );
-
-        leaveRoomButton.classList.remove(
-            "hidden"
-        );
-
-        cancelQueueButton.classList.add(
-            "hidden"
-        );
-    }
 }
 
-
-/* =========================================
-   RENDERIZAR COLA
-========================================= */
 
 function renderQueue(queue) {
 
-    if (!Array.isArray(queue)) {
-        queue = [];
-    }
+  queueCount.textContent =
+    queue.length;
+
+  queueList.innerHTML = "";
+
+  if (!queue.length) {
+
+    queueList.innerHTML = `
+      <p class="empty-message">
+        No hay solicitudes pendientes.
+      </p>
+    `;
+
+    return;
+  }
+
+  queue.forEach(player => {
+
+    const item =
+      document.createElement("div");
+
+    item.className =
+      "queue-item";
+
+    item.innerHTML = `
+      <div class="queue-player-name">
+        ${escapeHtml(player.name)}
+      </div>
+
+      <div class="queue-actions">
+
+        <button
+          class="accept-button"
+          data-player-id="${player.id}"
+        >
+          Aceptar
+        </button>
+
+        <button
+          class="reject-button"
+          data-player-id="${player.id}"
+        >
+          Rechazar
+        </button>
+
+      </div>
+    `;
+
+    queueList.appendChild(item);
+
+  });
 
 
-    queueCount.textContent =
-        queue.length;
+  queueList
+    .querySelectorAll(".accept-button")
+    .forEach(button => {
+
+      button.addEventListener("click", () => {
+
+        socket.emit("acceptJoinRequest", {
+          playerId: button.dataset.playerId
+        });
+
+      });
+
+    });
 
 
-    if (queue.length === 0) {
+  queueList
+    .querySelectorAll(".reject-button")
+    .forEach(button => {
 
-        queueList.innerHTML = `
-            <p class="status-text">
-                No hay solicitudes pendientes.
-            </p>
-        `;
+      button.addEventListener("click", () => {
 
-        return;
-    }
+        socket.emit("rejectJoinRequest", {
+          playerId: button.dataset.playerId
+        });
 
+      });
 
-    queueList.innerHTML =
-        "";
+    });
 
-
-    queue.forEach(
-        (player) => {
-
-            const item =
-                document.createElement(
-                    "div"
-                );
-
-            item.className =
-                "queue-item";
-
-
-            const information =
-                document.createElement(
-                    "div"
-                );
-
-            information.className =
-                "queue-player-information";
-
-
-            const name =
-                document.createElement(
-                    "strong"
-                );
-
-            name.textContent =
-                player.name;
-
-
-            const position =
-                document.createElement(
-                    "span"
-                );
-
-            position.textContent =
-                `Posición ${player.order}`;
-
-
-            information.appendChild(
-                name
-            );
-
-            information.appendChild(
-                position
-            );
-
-
-            const actions =
-                document.createElement(
-                    "div"
-                );
-
-            actions.className =
-                "queue-actions";
-
-
-            const acceptButton =
-                document.createElement(
-                    "button"
-                );
-
-            acceptButton.textContent =
-                "Aceptar";
-
-
-            acceptButton.addEventListener(
-                "click",
-                () => {
-
-                    socket.emit(
-                        "acceptJoinRequest",
-                        {
-                            playerId:
-                                player.id
-                        }
-                    );
-                }
-            );
-
-
-            const rejectButton =
-                document.createElement(
-                    "button"
-                );
-
-            rejectButton.textContent =
-                "Rechazar";
-
-            rejectButton.className =
-                "danger";
-
-
-            rejectButton.addEventListener(
-                "click",
-                () => {
-
-                    socket.emit(
-                        "rejectJoinRequest",
-                        {
-                            playerId:
-                                player.id
-                        }
-                    );
-                }
-            );
-
-
-            actions.appendChild(
-                acceptButton
-            );
-
-            actions.appendChild(
-                rejectButton
-            );
-
-
-            item.appendChild(
-                information
-            );
-
-            item.appendChild(
-                actions
-            );
-
-
-            queueList.appendChild(
-                item
-            );
-        }
-    );
 }
 
 
-/* =========================================
-   SALIR DE SALA
-========================================= */
+function renderPlayers(players, isHost) {
 
-leaveRoomButton.addEventListener(
-    "click",
-    () => {
+  playersTableBody.innerHTML = "";
+
+  players.forEach(player => {
+
+    const row =
+      document.createElement("tr");
+
+    let action = "";
+
+    if (isHost && player.id !== socket.id) {
+
+      action = `
+        <button
+          class="kick-button"
+          data-player-id="${player.id}"
+        >
+          Expulsar
+        </button>
+      `;
+
+    } else if (player.id === socket.id) {
+
+      action = `
+        <span class="you-label">
+          Tú
+        </span>
+      `;
+
+    }
+
+    row.innerHTML = `
+      <td>
+        <div class="player-name-cell">
+
+          <span>
+            ${escapeHtml(player.name)}
+          </span>
+
+          ${
+            player.isHost
+              ? `<span class="host-badge">HOST</span>`
+              : ""
+          }
+
+        </div>
+      </td>
+
+      <td>
+        ${player.currentGamePoints}
+      </td>
+
+      <td>
+        ${player.totalPoints}
+      </td>
+
+      <td>
+        ${action}
+      </td>
+    `;
+
+    playersTableBody.appendChild(row);
+
+  });
+
+
+  playersTableBody
+    .querySelectorAll(".kick-button")
+    .forEach(button => {
+
+      button.addEventListener("click", () => {
+
+        const playerId =
+          button.dataset.playerId;
 
         const confirmed =
-            confirm(
-                "¿Quieres salir de esta sala?"
-            );
-
-
-        if (!confirmed) {
-            return;
-        }
-
-
-        socket.emit(
-            "leaveRoom"
-        );
-    }
-);
-
-
-/* =========================================
-   CERRAR SALA
-========================================= */
-
-closeRoomButton.addEventListener(
-    "click",
-    () => {
-
-        const confirmed =
-            confirm(
-                "¿Seguro que quieres cerrar la sala?\n\nTodos los jugadores serán expulsados de ella."
-            );
-
+          confirm(
+            "¿Quieres expulsar a este jugador de la sala?"
+          );
 
         if (!confirmed) {
-            return;
+          return;
         }
 
+        socket.emit("kickPlayer", {
+          playerId
+        });
 
-        socket.emit(
-            "closeRoom"
-        );
+      });
+
+    });
+
+}
+
+
+/* ==========================================================
+   INICIAR PARTIDA
+========================================================== */
+
+startGameButton.addEventListener("click", () => {
+
+  if (!currentRoom) {
+    return;
+  }
+
+  if (currentRoom.hostId !== socket.id) {
+
+    showToast(
+      "Solo el anfitrión puede iniciar la partida."
+    );
+
+    return;
+  }
+
+  if (currentRoom.playerCount < 2) {
+
+    showToast(
+      "Se necesitan al menos 2 jugadores."
+    );
+
+    return;
+  }
+
+  socket.emit("startGame");
+
+});
+
+
+socket.on("gameStarted", data => {
+
+  if (!data?.room) {
+    return;
+  }
+
+  currentRoom = data.room;
+
+  renderGame(currentRoom);
+
+  showView("game");
+
+});
+
+
+/* ==========================================================
+   VISTA DE PARTIDA
+========================================================== */
+
+function renderGame(room) {
+
+  if (!room) {
+    return;
+  }
+
+  gameRound.textContent =
+    room.game?.round ?? 1;
+
+
+  const turnPlayer =
+    room.players.find(
+      player =>
+        player.id === room.game?.turnPlayerId
+    );
+
+
+  gameTurnPlayer.textContent =
+    turnPlayer
+      ? turnPlayer.name
+      : "-";
+
+
+  gamePlayersList.innerHTML = "";
+
+
+  room.players.forEach(player => {
+
+    const playerCard =
+      document.createElement("div");
+
+    playerCard.className =
+      "game-player-card";
+
+
+    const isTurn =
+      player.id === room.game?.turnPlayerId;
+
+
+    const isMe =
+      player.id === socket.id;
+
+
+    if (isTurn) {
+      playerCard.classList.add("active-turn");
     }
-);
 
 
-/* =========================================
-   EXPULSADO
-========================================= */
+    playerCard.innerHTML = `
+      <div class="game-player-name">
 
-socket.on(
-    "kickedFromRoom",
-    (data) => {
+        ${escapeHtml(player.name)}
 
-        clearRoomInterface();
+        ${
+          isMe
+            ? `<span class="you-label">Tú</span>`
+            : ""
+        }
 
+      </div>
 
-        alert(
-            `Has sido expulsado de "${data.roomName}".`
-        );
+      ${
+        isTurn
+          ? `<div class="turn-label">TURNO</div>`
+          : ""
+      }
 
-
-        showView(
-            views.home
-        );
-    }
-);
-
-
-/* =========================================
-   SALA CERRADA
-========================================= */
-
-socket.on(
-    "roomClosed",
-    () => {
-
-        clearRoomInterface();
+    `;
 
 
-        showView(
-            views.home
-        );
-    }
-);
+    gamePlayersList.appendChild(playerCard);
+
+  });
+
+}
 
 
-/* =========================================
-   JUGADOR SALIÓ
-========================================= */
+/* ==========================================================
+   SALIR / CERRAR
+========================================================== */
 
-socket.on(
-    "leftRoom",
-    () => {
+leaveRoomButton.addEventListener("click", () => {
 
-        clearRoomInterface();
+  socket.emit("leaveRoom");
 
-
-        showView(
-            views.home
-        );
-    }
-);
+});
 
 
-/* =========================================
-   ERRORES
-========================================= */
+closeRoomButton.addEventListener("click", () => {
 
-socket.on(
-    "serverError",
-    (message) => {
+  const confirmed =
+    confirm(
+      "¿Seguro que quieres cerrar la sala?"
+    );
 
-        alert(
-            message
-        );
-    }
-);
+  if (!confirmed) {
+    return;
+  }
+
+  socket.emit("closeRoom");
+
+});
 
 
-/* =========================================
+/* ==========================================================
+   SOLICITUDES / RESPUESTAS
+========================================================== */
+
+socket.on("playerRegistered", data => {
+
+  if (data?.name) {
+
+    playerName = data.name;
+
+    localStorage.setItem(
+      "cosoPlayerName",
+      playerName
+    );
+
+    updateSavedName();
+
+  }
+
+});
+
+
+socket.on("roomCreated", data => {
+
+  if (!data?.room) {
+    return;
+  }
+
+  currentRoom = data.room;
+
+  renderRoom(currentRoom);
+
+  showView("room");
+
+});
+
+
+socket.on("joinRequestSent", data => {
+
+  showToast(
+    "Solicitud enviada al anfitrión."
+  );
+
+  /*
+   * Volvemos a la pantalla inicial mientras
+   * esperamos la decisión del anfitrión.
+   *
+   * El servidor mantiene la solicitud activa.
+   */
+
+  showView("home");
+
+});
+
+
+socket.on("joinRequestAccepted", () => {
+
+  showToast(
+    "Tu solicitud fue aceptada."
+  );
+
+});
+
+
+socket.on("joinRequestRejected", () => {
+
+  showToast(
+    "El anfitrión rechazó tu solicitud."
+  );
+
+  showView("home");
+
+});
+
+
+socket.on("joinRequestCancelled", () => {
+
+  showToast(
+    "Solicitud cancelada."
+  );
+
+});
+
+
+socket.on("queueUpdated", () => {
+
+  if (currentRoom) {
+
+    socket.emit("requestRoomList");
+
+  }
+
+});
+
+
+socket.on("kickedFromRoom", () => {
+
+  currentRoom = null;
+
+  showToast(
+    "Has sido expulsado de la sala."
+  );
+
+  showView("home");
+
+});
+
+
+socket.on("leftRoom", () => {
+
+  currentRoom = null;
+
+  showView("home");
+
+});
+
+
+socket.on("hostMustCloseRoom", () => {
+
+  showToast(
+    "Como anfitrión debes cerrar la sala."
+  );
+
+});
+
+
+socket.on("roomClosed", () => {
+
+  currentRoom = null;
+
+  showToast(
+    "La sala fue cerrada."
+  );
+
+  showView("home");
+
+});
+
+
+socket.on("leftQueue", () => {
+
+  showToast(
+    "Saliste de la cola."
+  );
+
+});
+
+
+socket.on("roomList", rooms => {
+
+  renderRoomList(rooms);
+
+});
+
+
+socket.on("errorMessage", data => {
+
+  showToast(
+    data?.message || "Ha ocurrido un error."
+  );
+
+});
+
+
+/* ==========================================================
    INICIO
-========================================= */
+========================================================== */
 
-updateHomeButtons();
+updateSavedName();
 
-showView(
-    views.home
-);
+showView("home");
