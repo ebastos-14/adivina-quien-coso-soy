@@ -1,82 +1,172 @@
 const socket = io();
 
+
+/* =========================================
+   VISTAS
+========================================= */
+
 const views = {
-    home: document.getElementById("homeView"),
-    create: document.getElementById("createRoomView"),
-    list: document.getElementById("roomListView"),
-    private: document.getElementById("privateRoomView"),
-    room: document.getElementById("roomView")
+
+    home:
+        document.getElementById("homeView"),
+
+    create:
+        document.getElementById("createRoomView"),
+
+    list:
+        document.getElementById("roomListView"),
+
+    private:
+        document.getElementById("privateRoomView"),
+
+    room:
+        document.getElementById("roomView")
 };
 
-const playerNameInput = document.getElementById("playerName");
-const saveNameButton = document.getElementById("saveNameButton");
-const savedName = document.getElementById("savedName");
 
-const createRoomButton = document.getElementById("createRoomButton");
-const joinRoomButton = document.getElementById("joinRoomButton");
+/* =========================================
+   ELEMENTOS
+========================================= */
 
-const roomNameInput = document.getElementById("roomName");
-const roomTypeSelect = document.getElementById("roomType");
-const maxPlayersSelect = document.getElementById("maxPlayers");
+const playerNameInput =
+    document.getElementById("playerName");
+
+const saveNameButton =
+    document.getElementById("saveNameButton");
+
+const savedName =
+    document.getElementById("savedName");
+
+const createRoomButton =
+    document.getElementById("createRoomButton");
+
+const joinRoomButton =
+    document.getElementById("joinRoomButton");
+
+const roomNameInput =
+    document.getElementById("roomName");
+
+const roomTypeSelect =
+    document.getElementById("roomType");
+
+const maxPlayersSelect =
+    document.getElementById("maxPlayers");
 
 const confirmCreateRoomButton =
-    document.getElementById("confirmCreateRoomButton");
+    document.getElementById(
+        "confirmCreateRoomButton"
+    );
 
 const cancelCreateRoomButton =
-    document.getElementById("cancelCreateRoomButton");
+    document.getElementById(
+        "cancelCreateRoomButton"
+    );
 
-const roomList = document.getElementById("roomList");
+const roomList =
+    document.getElementById("roomList");
 
 const refreshRoomsButton =
-    document.getElementById("refreshRoomsButton");
+    document.getElementById(
+        "refreshRoomsButton"
+    );
 
 const joinPrivateFromListButton =
-    document.getElementById("joinPrivateFromListButton");
+    document.getElementById(
+        "joinPrivateFromListButton"
+    );
 
 const backFromRoomListButton =
-    document.getElementById("backFromRoomListButton");
+    document.getElementById(
+        "backFromRoomListButton"
+    );
 
 const privateRoomCodeInput =
-    document.getElementById("privateRoomCode");
+    document.getElementById(
+        "privateRoomCode"
+    );
 
 const confirmPrivateJoinButton =
-    document.getElementById("confirmPrivateJoinButton");
+    document.getElementById(
+        "confirmPrivateJoinButton"
+    );
 
 const cancelPrivateJoinButton =
-    document.getElementById("cancelPrivateJoinButton");
+    document.getElementById(
+        "cancelPrivateJoinButton"
+    );
 
 const currentRoomName =
-    document.getElementById("currentRoomName");
+    document.getElementById(
+        "currentRoomName"
+    );
 
 const currentRoomType =
-    document.getElementById("currentRoomType");
+    document.getElementById(
+        "currentRoomType"
+    );
 
 const currentRoomCode =
-    document.getElementById("currentRoomCode");
+    document.getElementById(
+        "currentRoomCode"
+    );
 
 const roomPlayerCount =
-    document.getElementById("roomPlayerCount");
+    document.getElementById(
+        "roomPlayerCount"
+    );
 
 const playersList =
-    document.getElementById("playersList");
+    document.getElementById(
+        "playersList"
+    );
 
 const closeRoomButton =
-    document.getElementById("closeRoomButton");
+    document.getElementById(
+        "closeRoomButton"
+    );
 
 const leaveRoomButton =
-    document.getElementById("leaveRoomButton");
+    document.getElementById(
+        "leaveRoomButton"
+    );
+
+const cancelQueueButton =
+    document.getElementById(
+        "cancelQueueButton"
+    );
+
+const queueSection =
+    document.getElementById(
+        "queueSection"
+    );
+
+const queueList =
+    document.getElementById(
+        "queueList"
+    );
+
+const queueCount =
+    document.getElementById(
+        "queueCount"
+    );
 
 const serverStatus =
-    document.getElementById("serverStatus");
+    document.getElementById(
+        "serverStatus"
+    );
 
+
+/* =========================================
+   ESTADO LOCAL
+========================================= */
 
 const PLAYER_NAME_KEY =
     "adivinaCosoSoy_playerName";
 
-
 let playerName = "";
 let currentRoom = null;
 let isRegistered = false;
+let waitingForRoom = false;
 
 
 /* =========================================
@@ -84,20 +174,31 @@ let isRegistered = false;
 ========================================= */
 
 function showView(view) {
-    Object.values(views).forEach((element) => {
-        element.classList.add("hidden");
-    });
 
-    view.classList.remove("hidden");
+    Object.values(views).forEach(
+        (element) => {
+            element.classList.add(
+                "hidden"
+            );
+        }
+    );
+
+    view.classList.remove(
+        "hidden"
+    );
 }
 
 
 function getSavedPlayerName() {
-    return localStorage.getItem(PLAYER_NAME_KEY) || "";
+
+    return localStorage.getItem(
+        PLAYER_NAME_KEY
+    ) || "";
 }
 
 
 function savePlayerName(name) {
+
     localStorage.setItem(
         PLAYER_NAME_KEY,
         name
@@ -106,22 +207,36 @@ function savePlayerName(name) {
 
 
 function updateHomeButtons() {
+
     const enabled =
         isRegistered &&
         playerName.trim().length >= 2;
 
-    createRoomButton.disabled = !enabled;
-    joinRoomButton.disabled = !enabled;
+    createRoomButton.disabled =
+        !enabled;
+
+    joinRoomButton.disabled =
+        !enabled;
 }
 
 
 function clearRoomInterface() {
-    currentRoom = null;
 
-    currentRoomName.textContent = "Sala";
-    currentRoomType.textContent = "";
-    currentRoomCode.textContent = "------";
-    roomPlayerCount.textContent = "0/6";
+    currentRoom = null;
+    waitingForRoom = false;
+
+    currentRoomName.textContent =
+        "Sala";
+
+    currentRoomType.textContent =
+        "";
+
+    currentRoomCode.textContent =
+        "------";
+
+    roomPlayerCount.textContent =
+        "0/6";
+
 
     playersList.innerHTML = `
         <p class="status-text">
@@ -129,19 +244,46 @@ function clearRoomInterface() {
         </p>
     `;
 
-    closeRoomButton.classList.add("hidden");
-    leaveRoomButton.classList.add("hidden");
+
+    queueList.innerHTML = `
+        <p class="status-text">
+            No hay solicitudes.
+        </p>
+    `;
+
+
+    queueCount.textContent =
+        "0";
+
+
+    queueSection.classList.add(
+        "hidden"
+    );
+
+    closeRoomButton.classList.add(
+        "hidden"
+    );
+
+    leaveRoomButton.classList.add(
+        "hidden"
+    );
+
+    cancelQueueButton.classList.add(
+        "hidden"
+    );
 }
 
 
 /* =========================================
-   NOMBRE DEL JUGADOR
+   NOMBRE
 ========================================= */
 
 const savedPlayerName =
     getSavedPlayerName();
 
+
 if (savedPlayerName) {
+
     playerNameInput.value =
         savedPlayerName;
 
@@ -150,123 +292,180 @@ if (savedPlayerName) {
 }
 
 
-saveNameButton.addEventListener("click", () => {
+saveNameButton.addEventListener(
+    "click",
+    () => {
 
-    const name =
-        playerNameInput.value.trim();
+        const name =
+            playerNameInput.value.trim();
 
-    if (name.length < 2) {
-        alert(
-            "El nombre debe tener al menos 2 caracteres."
+
+        if (name.length < 2) {
+
+            alert(
+                "El nombre debe tener al menos 2 caracteres."
+            );
+
+            return;
+        }
+
+
+        if (name.length > 20) {
+
+            alert(
+                "El nombre no puede superar los 20 caracteres."
+            );
+
+            return;
+        }
+
+
+        playerName = name;
+
+        savePlayerName(
+            playerName
         );
 
-        return;
+
+        if (socket.connected) {
+
+            socket.emit(
+                "registerPlayer",
+                {
+                    name: playerName
+                }
+            );
+        }
+
+
+        savedName.textContent =
+            `Nombre guardado: ${playerName}`;
     }
-
-    if (name.length > 20) {
-        alert(
-            "El nombre no puede superar los 20 caracteres."
-        );
-
-        return;
-    }
-
-    playerName = name;
-
-    savePlayerName(playerName);
-
-    if (socket.connected) {
-        socket.emit("registerPlayer", {
-            name: playerName
-        });
-    }
-
-    savedName.textContent =
-        `Nombre guardado: ${playerName}`;
-});
+);
 
 
 /* =========================================
    CONEXIÓN
 ========================================= */
 
-socket.on("connect", () => {
+socket.on(
+    "connect",
+    () => {
 
-    serverStatus.textContent =
-        "Servidor conectado";
+        serverStatus.textContent =
+            "Servidor conectado";
 
-    const savedName =
-        getSavedPlayerName();
 
-    if (savedName) {
+        const savedName =
+            getSavedPlayerName();
 
-        playerName = savedName;
 
-        socket.emit("registerPlayer", {
-            name: playerName
-        });
+        if (savedName) {
+
+            playerName =
+                savedName;
+
+
+            socket.emit(
+                "registerPlayer",
+                {
+                    name: playerName
+                }
+            );
+        }
     }
-});
+);
 
 
-socket.on("disconnect", () => {
+socket.on(
+    "disconnect",
+    () => {
 
-    isRegistered = false;
-
-    serverStatus.textContent =
-        "Servidor desconectado";
-
-    updateHomeButtons();
-});
+        isRegistered =
+            false;
 
 
-socket.on("playerRegistered", (data) => {
+        serverStatus.textContent =
+            "Servidor desconectado";
 
-    isRegistered = true;
 
-    playerName = data.name;
+        updateHomeButtons();
+    }
+);
 
-    savePlayerName(playerName);
 
-    updateHomeButtons();
+socket.on(
+    "playerRegistered",
+    (data) => {
 
-    savedName.textContent =
-        `Nombre guardado: ${playerName}`;
+        isRegistered =
+            true;
 
-    serverStatus.textContent =
-        "Servidor conectado";
-});
+
+        playerName =
+            data.name;
+
+
+        savePlayerName(
+            playerName
+        );
+
+
+        updateHomeButtons();
+
+
+        savedName.textContent =
+            `Nombre guardado: ${playerName}`;
+
+
+        serverStatus.textContent =
+            "Servidor conectado";
+    }
+);
 
 
 /* =========================================
    CREAR SALA
 ========================================= */
 
-createRoomButton.addEventListener("click", () => {
+createRoomButton.addEventListener(
+    "click",
+    () => {
 
-    if (!isRegistered) {
-        alert(
-            "Primero debes guardar tu nombre."
+        if (!isRegistered) {
+
+            alert(
+                "Primero debes guardar tu nombre."
+            );
+
+            return;
+        }
+
+
+        roomNameInput.value =
+            "";
+
+        roomTypeSelect.value =
+            "public";
+
+        maxPlayersSelect.value =
+            "6";
+
+
+        showView(
+            views.create
         );
-
-        return;
     }
-
-    roomNameInput.value = "";
-
-    roomTypeSelect.value = "public";
-
-    maxPlayersSelect.value = "6";
-
-    showView(views.create);
-});
+);
 
 
 cancelCreateRoomButton.addEventListener(
     "click",
     () => {
 
-        showView(views.home);
+        showView(
+            views.home
+        );
     }
 );
 
@@ -282,7 +481,10 @@ confirmCreateRoomButton.addEventListener(
             roomTypeSelect.value;
 
         const maxPlayers =
-            Number(maxPlayersSelect.value);
+            Number(
+                maxPlayersSelect.value
+            );
+
 
         if (name.length < 2) {
 
@@ -293,11 +495,15 @@ confirmCreateRoomButton.addEventListener(
             return;
         }
 
-        socket.emit("createRoom", {
-            name,
-            type,
-            maxPlayers
-        });
+
+        socket.emit(
+            "createRoom",
+            {
+                name,
+                type,
+                maxPlayers
+            }
+        );
     }
 );
 
@@ -306,33 +512,50 @@ confirmCreateRoomButton.addEventListener(
    LISTA DE SALAS
 ========================================= */
 
-joinRoomButton.addEventListener("click", () => {
+joinRoomButton.addEventListener(
+    "click",
+    () => {
 
-    if (!isRegistered) {
-        alert(
-            "Primero debes guardar tu nombre."
+        if (!isRegistered) {
+
+            alert(
+                "Primero debes guardar tu nombre."
+            );
+
+            return;
+        }
+
+
+        socket.emit(
+            "requestRoomList"
         );
 
-        return;
+
+        showView(
+            views.list
+        );
     }
-
-    socket.emit("requestRoomList");
-
-    showView(views.list);
-});
+);
 
 
-refreshRoomsButton.addEventListener("click", () => {
+refreshRoomsButton.addEventListener(
+    "click",
+    () => {
 
-    socket.emit("requestRoomList");
-});
+        socket.emit(
+            "requestRoomList"
+        );
+    }
+);
 
 
 backFromRoomListButton.addEventListener(
     "click",
     () => {
 
-        showView(views.home);
+        showView(
+            views.home
+        );
     }
 );
 
@@ -341,102 +564,138 @@ joinPrivateFromListButton.addEventListener(
     "click",
     () => {
 
-        privateRoomCodeInput.value = "";
+        privateRoomCodeInput.value =
+            "";
 
-        showView(views.private);
+        showView(
+            views.private
+        );
     }
 );
 
 
 /* =========================================
-   MOSTRAR SALAS PÚBLICAS
+   MOSTRAR SALAS
 ========================================= */
 
-socket.on("roomList", (rooms) => {
+socket.on(
+    "roomList",
+    (rooms) => {
 
-    if (!Array.isArray(rooms)) {
-        rooms = [];
-    }
-
-    if (rooms.length === 0) {
-
-        roomList.innerHTML = `
-            <p class="status-text">
-                No hay salas públicas disponibles.
-            </p>
-        `;
-
-        return;
-    }
-
-    roomList.innerHTML = "";
-
-    rooms.forEach((room) => {
-
-        const roomElement =
-            document.createElement("div");
-
-        roomElement.className =
-            "room-list-item";
-
-        const roomInformation =
-            document.createElement("div");
-
-        roomInformation.className =
-            "room-list-information";
-
-        const title =
-            document.createElement("strong");
-
-        title.textContent =
-            room.name;
-
-        const players =
-            document.createElement("span");
-
-        players.textContent =
-            `${room.playerCount}/${room.maxPlayers} jugadores`;
-
-        roomInformation.appendChild(title);
-        roomInformation.appendChild(players);
+        if (!Array.isArray(rooms)) {
+            rooms = [];
+        }
 
 
-        const joinButton =
-            document.createElement("button");
+        if (rooms.length === 0) {
 
-        joinButton.textContent =
-            "Unirse";
+            roomList.innerHTML = `
+                <p class="status-text">
+                    No hay salas públicas disponibles.
+                </p>
+            `;
 
-        joinButton.disabled =
-            room.playerCount >= room.maxPlayers;
+            return;
+        }
 
-        joinButton.addEventListener(
-            "click",
-            () => {
 
-                socket.emit(
-                    "joinPublicRoom",
-                    {
-                        roomId: room.id
+        roomList.innerHTML =
+            "";
+
+
+        rooms.forEach(
+            (room) => {
+
+                const roomElement =
+                    document.createElement(
+                        "div"
+                    );
+
+                roomElement.className =
+                    "room-list-item";
+
+
+                const roomInformation =
+                    document.createElement(
+                        "div"
+                    );
+
+                roomInformation.className =
+                    "room-list-information";
+
+
+                const title =
+                    document.createElement(
+                        "strong"
+                    );
+
+                title.textContent =
+                    room.name;
+
+
+                const players =
+                    document.createElement(
+                        "span"
+                    );
+
+                players.textContent =
+                    `${room.playerCount}/${room.maxPlayers} jugadores`;
+
+
+                roomInformation.appendChild(
+                    title
+                );
+
+                roomInformation.appendChild(
+                    players
+                );
+
+
+                const joinButton =
+                    document.createElement(
+                        "button"
+                    );
+
+                joinButton.textContent =
+                    "Solicitar entrada";
+
+
+                joinButton.disabled =
+                    room.playerCount >=
+                    room.maxPlayers;
+
+
+                joinButton.addEventListener(
+                    "click",
+                    () => {
+
+                        socket.emit(
+                            "joinPublicRoom",
+                            {
+                                roomId:
+                                    room.id
+                            }
+                        );
                     }
+                );
+
+
+                roomElement.appendChild(
+                    roomInformation
+                );
+
+                roomElement.appendChild(
+                    joinButton
+                );
+
+
+                roomList.appendChild(
+                    roomElement
                 );
             }
         );
-
-
-        roomElement.appendChild(
-            roomInformation
-        );
-
-        roomElement.appendChild(
-            joinButton
-        );
-
-        roomList.appendChild(
-            roomElement
-        );
-    });
-});
+    }
+);
 
 
 /* =========================================
@@ -447,7 +706,9 @@ cancelPrivateJoinButton.addEventListener(
     "click",
     () => {
 
-        showView(views.list);
+        showView(
+            views.list
+        );
     }
 );
 
@@ -459,8 +720,14 @@ privateRoomCodeInput.addEventListener(
         privateRoomCodeInput.value =
             privateRoomCodeInput.value
                 .toUpperCase()
-                .replace(/[^A-Z0-9]/g, "")
-                .slice(0, 6);
+                .replace(
+                    /[^A-Z0-9]/g,
+                    ""
+                )
+                .slice(
+                    0,
+                    6
+                );
     }
 );
 
@@ -472,6 +739,7 @@ confirmPrivateJoinButton.addEventListener(
         const code =
             privateRoomCodeInput.value.trim();
 
+
         if (code.length !== 6) {
 
             alert(
@@ -480,6 +748,7 @@ confirmPrivateJoinButton.addEventListener(
 
             return;
         }
+
 
         socket.emit(
             "joinPrivateRoom",
@@ -492,31 +761,165 @@ confirmPrivateJoinButton.addEventListener(
 
 
 /* =========================================
-   ESTADO DE LA SALA
+   SOLICITUD ENVIADA
 ========================================= */
 
-socket.on("roomState", (room) => {
+socket.on(
+    "joinRequestSent",
+    (data) => {
 
-    currentRoom = room;
+        waitingForRoom =
+            true;
 
-    renderRoom(room);
 
-    showView(views.room);
-});
+        alert(
+            `Solicitud enviada a "${data.roomName}".\n\nEspera a que el anfitrión te acepte.`
+        );
 
+
+        showView(
+            views.home
+        );
+    }
+);
+
+
+/* =========================================
+   SOLICITUD ACEPTADA
+========================================= */
+
+socket.on(
+    "joinRequestAccepted",
+    () => {
+
+        waitingForRoom =
+            false;
+
+        /*
+         * El servidor enviará inmediatamente
+         * roomState y ese evento abrirá
+         * visualmente el lobby.
+         */
+    }
+);
+
+
+/* =========================================
+   SOLICITUD RECHAZADA
+========================================= */
+
+socket.on(
+    "joinRequestRejected",
+    (data) => {
+
+        waitingForRoom =
+            false;
+
+
+        alert(
+            `El anfitrión rechazó tu solicitud para "${data.roomName}".`
+        );
+    }
+);
+
+
+/* =========================================
+   CANCELAR COLA
+========================================= */
+
+cancelQueueButton.addEventListener(
+    "click",
+    () => {
+
+        socket.emit(
+            "cancelJoinRequest"
+        );
+    }
+);
+
+
+socket.on(
+    "queueCancelled",
+    () => {
+
+        waitingForRoom =
+            false;
+
+
+        clearRoomInterface();
+
+
+        showView(
+            views.home
+        );
+    }
+);
+
+
+/* =========================================
+   ESTADO DE SALA
+========================================= */
+
+socket.on(
+    "roomState",
+    (room) => {
+
+        currentRoom =
+            room;
+
+
+        renderRoom(
+            room
+        );
+
+
+        /*
+         * Si estamos esperando una solicitud,
+         * todavía no mostramos la sala.
+         *
+         * Solo mostramos el lobby cuando
+         * realmente estamos dentro.
+         */
+
+        const amPlayer =
+            room.players.some(
+                (player) =>
+                    player.id === socket.id
+            );
+
+
+        if (amPlayer) {
+
+            waitingForRoom =
+                false;
+
+            showView(
+                views.room
+            );
+        }
+    }
+);
+
+
+/* =========================================
+   RENDERIZAR SALA
+========================================= */
 
 function renderRoom(room) {
 
     currentRoomName.textContent =
         room.name;
 
+
     currentRoomType.textContent =
         room.type === "public"
             ? "Sala pública"
             : "Sala privada";
 
+
     currentRoomCode.textContent =
         room.code;
+
 
     roomPlayerCount.textContent =
         `${room.playerCount}/${room.maxPlayers}`;
@@ -526,11 +929,41 @@ function renderRoom(room) {
         room.hostId === socket.id;
 
 
+    const amPlayer =
+        room.players.some(
+            (player) =>
+                player.id === socket.id
+        );
+
+
+    /* =====================================
+       COLA
+    ===================================== */
+
+    if (amHost) {
+
+        queueSection.classList.remove(
+            "hidden"
+        );
+
+        renderQueue(
+            room.queue || []
+        );
+
+    } else {
+
+        queueSection.classList.add(
+            "hidden"
+        );
+    }
+
+
     /* =====================================
        TABLA DE JUGADORES
     ===================================== */
 
-    playersList.innerHTML = "";
+    playersList.innerHTML =
+        "";
 
 
     if (
@@ -546,86 +979,163 @@ function renderRoom(room) {
 
     } else {
 
-        room.players.forEach((player) => {
+        room.players.forEach(
+            (player) => {
 
-            const row =
-                document.createElement("div");
+                const row =
+                    document.createElement(
+                        "div"
+                    );
 
-            row.className =
-                "player-row";
-
-
-            const playerInformation =
-                document.createElement("div");
-
-            playerInformation.className =
-                "player-information";
+                row.className =
+                    "player-row";
 
 
-            const playerNameElement =
-                document.createElement("strong");
+                const playerInformation =
+                    document.createElement(
+                        "div"
+                    );
 
-            playerNameElement.textContent =
-                player.name;
+                playerInformation.className =
+                    "player-information";
 
 
-            if (player.isHost) {
+                const playerNameElement =
+                    document.createElement(
+                        "strong"
+                    );
 
-                const hostLabel =
-                    document.createElement("span");
+                playerNameElement.textContent =
+                    player.name;
 
-                hostLabel.className =
-                    "host-label";
-
-                hostLabel.textContent =
-                    "ANFITRIÓN";
 
                 playerInformation.appendChild(
-                    hostLabel
+                    playerNameElement
+                );
+
+
+                if (player.isHost) {
+
+                    const hostLabel =
+                        document.createElement(
+                            "span"
+                        );
+
+                    hostLabel.className =
+                        "host-label";
+
+                    hostLabel.textContent =
+                        "ANFITRIÓN";
+
+
+                    playerInformation.appendChild(
+                        hostLabel
+                    );
+                }
+
+
+                const currentPoints =
+                    document.createElement(
+                        "span"
+                    );
+
+                currentPoints.textContent =
+                    player.currentGamePoints ??
+                    0;
+
+
+                const totalPoints =
+                    document.createElement(
+                        "span"
+                    );
+
+                totalPoints.textContent =
+                    player.totalPoints ??
+                    0;
+
+
+                const action =
+                    document.createElement(
+                        "div"
+                    );
+
+
+                if (
+                    amHost &&
+                    player.id !== socket.id
+                ) {
+
+                    const kickButton =
+                        document.createElement(
+                            "button"
+                        );
+
+                    kickButton.textContent =
+                        "Expulsar";
+
+                    kickButton.className =
+                        "danger small-button";
+
+
+                    kickButton.addEventListener(
+                        "click",
+                        () => {
+
+                            const confirmed =
+                                confirm(
+                                    `¿Expulsar a ${player.name} de la sala?`
+                                );
+
+
+                            if (!confirmed) {
+                                return;
+                            }
+
+
+                            socket.emit(
+                                "kickPlayer",
+                                {
+                                    playerId:
+                                        player.id
+                                }
+                            );
+                        }
+                    );
+
+
+                    action.appendChild(
+                        kickButton
+                    );
+                }
+
+
+                row.appendChild(
+                    playerInformation
+                );
+
+                row.appendChild(
+                    currentPoints
+                );
+
+                row.appendChild(
+                    totalPoints
+                );
+
+                row.appendChild(
+                    action
+                );
+
+
+                playersList.appendChild(
+                    row
                 );
             }
-
-
-            playerInformation.insertBefore(
-                playerNameElement,
-                playerInformation.firstChild
-            );
-
-
-            const currentPoints =
-                document.createElement("span");
-
-            currentPoints.textContent =
-                player.currentGamePoints ?? 0;
-
-
-            const totalPoints =
-                document.createElement("span");
-
-            totalPoints.textContent =
-                player.totalPoints ?? 0;
-
-
-            row.appendChild(
-                playerInformation
-            );
-
-            row.appendChild(
-                currentPoints
-            );
-
-            row.appendChild(
-                totalPoints
-            );
-
-
-            playersList.appendChild(row);
-        });
+        );
     }
 
 
     /* =====================================
-       BOTONES SEGÚN EL TIPO DE JUGADOR
+       BOTONES
     ===================================== */
 
     if (amHost) {
@@ -638,7 +1148,11 @@ function renderRoom(room) {
             "hidden"
         );
 
-    } else {
+        cancelQueueButton.classList.add(
+            "hidden"
+        );
+
+    } else if (amPlayer) {
 
         closeRoomButton.classList.add(
             "hidden"
@@ -647,7 +1161,176 @@ function renderRoom(room) {
         leaveRoomButton.classList.remove(
             "hidden"
         );
+
+        cancelQueueButton.classList.add(
+            "hidden"
+        );
     }
+}
+
+
+/* =========================================
+   RENDERIZAR COLA
+========================================= */
+
+function renderQueue(queue) {
+
+    if (!Array.isArray(queue)) {
+        queue = [];
+    }
+
+
+    queueCount.textContent =
+        queue.length;
+
+
+    if (queue.length === 0) {
+
+        queueList.innerHTML = `
+            <p class="status-text">
+                No hay solicitudes pendientes.
+            </p>
+        `;
+
+        return;
+    }
+
+
+    queueList.innerHTML =
+        "";
+
+
+    queue.forEach(
+        (player) => {
+
+            const item =
+                document.createElement(
+                    "div"
+                );
+
+            item.className =
+                "queue-item";
+
+
+            const information =
+                document.createElement(
+                    "div"
+                );
+
+            information.className =
+                "queue-player-information";
+
+
+            const name =
+                document.createElement(
+                    "strong"
+                );
+
+            name.textContent =
+                player.name;
+
+
+            const position =
+                document.createElement(
+                    "span"
+                );
+
+            position.textContent =
+                `Posición ${player.order}`;
+
+
+            information.appendChild(
+                name
+            );
+
+            information.appendChild(
+                position
+            );
+
+
+            const actions =
+                document.createElement(
+                    "div"
+                );
+
+            actions.className =
+                "queue-actions";
+
+
+            const acceptButton =
+                document.createElement(
+                    "button"
+                );
+
+            acceptButton.textContent =
+                "Aceptar";
+
+
+            acceptButton.addEventListener(
+                "click",
+                () => {
+
+                    socket.emit(
+                        "acceptJoinRequest",
+                        {
+                            playerId:
+                                player.id
+                        }
+                    );
+                }
+            );
+
+
+            const rejectButton =
+                document.createElement(
+                    "button"
+                );
+
+            rejectButton.textContent =
+                "Rechazar";
+
+            rejectButton.className =
+                "danger";
+
+
+            rejectButton.addEventListener(
+                "click",
+                () => {
+
+                    socket.emit(
+                        "rejectJoinRequest",
+                        {
+                            playerId:
+                                player.id
+                        }
+                    );
+                }
+            );
+
+
+            actions.appendChild(
+                acceptButton
+            );
+
+            actions.appendChild(
+                rejectButton
+            );
+
+
+            item.appendChild(
+                information
+            );
+
+            item.appendChild(
+                actions
+            );
+
+
+            queueList.appendChild(
+                item
+            );
+        }
+    );
 }
 
 
@@ -664,11 +1347,15 @@ leaveRoomButton.addEventListener(
                 "¿Quieres salir de esta sala?"
             );
 
+
         if (!confirmed) {
             return;
         }
 
-        socket.emit("leaveRoom");
+
+        socket.emit(
+            "leaveRoom"
+        );
     }
 );
 
@@ -686,11 +1373,38 @@ closeRoomButton.addEventListener(
                 "¿Seguro que quieres cerrar la sala?\n\nTodos los jugadores serán expulsados de ella."
             );
 
+
         if (!confirmed) {
             return;
         }
 
-        socket.emit("closeRoom");
+
+        socket.emit(
+            "closeRoom"
+        );
+    }
+);
+
+
+/* =========================================
+   EXPULSADO
+========================================= */
+
+socket.on(
+    "kickedFromRoom",
+    (data) => {
+
+        clearRoomInterface();
+
+
+        alert(
+            `Has sido expulsado de "${data.roomName}".`
+        );
+
+
+        showView(
+            views.home
+        );
     }
 );
 
@@ -699,40 +1413,59 @@ closeRoomButton.addEventListener(
    SALA CERRADA
 ========================================= */
 
-socket.on("roomClosed", () => {
+socket.on(
+    "roomClosed",
+    () => {
 
-    clearRoomInterface();
+        clearRoomInterface();
 
-    showView(views.home);
-});
+
+        showView(
+            views.home
+        );
+    }
+);
 
 
 /* =========================================
    JUGADOR SALIÓ
 ========================================= */
 
-socket.on("leftRoom", () => {
+socket.on(
+    "leftRoom",
+    () => {
 
-    clearRoomInterface();
+        clearRoomInterface();
 
-    showView(views.home);
-});
+
+        showView(
+            views.home
+        );
+    }
+);
 
 
 /* =========================================
-   ERRORES DEL SERVIDOR
+   ERRORES
 ========================================= */
 
-socket.on("serverError", (message) => {
+socket.on(
+    "serverError",
+    (message) => {
 
-    alert(message);
-});
+        alert(
+            message
+        );
+    }
+);
 
 
 /* =========================================
-   INICIALIZACIÓN
+   INICIO
 ========================================= */
 
 updateHomeButtons();
 
-showView(views.home);
+showView(
+    views.home
+);
