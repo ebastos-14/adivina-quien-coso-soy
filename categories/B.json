@@ -1,0 +1,21 @@
+{
+  "id": "B",
+  "name": "Princesas",
+  "characters": {
+    "B1": "Superman",
+    "B2": "Batman",
+    "B3": "Wonder Woman",
+    "B4": "Spider-Man",
+    "B5": "Iron Man",
+    "B6": "Hulk",
+    "B7": "Thor",
+    "B8": "Capitán América",
+    "B9": "Flash",
+    "B10": "Bquaman",
+    "B11": "Green Lantern",
+    "B12": "Supergirl",
+    "B13": "Black Widow",
+    "B14": "Hawkeye",
+    "B15": "Doctor Strange"
+  }
+}
