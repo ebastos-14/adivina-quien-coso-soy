@@ -137,6 +137,12 @@ io.on("connection", (socket) => {
              * actualizamos su nombre.
              */
 
+            const existingPlayer =
+                connectedPlayers.get(
+                    socket.id
+                );
+
+
             connectedPlayers.set(
                 socket.id,
                 {
@@ -147,7 +153,9 @@ io.on("connection", (socket) => {
                         name,
 
                     roomId:
-                        null
+                        existingPlayer
+                            ? existingPlayer.roomId
+                            : null
                 }
             );
 
@@ -161,9 +169,17 @@ io.on("connection", (socket) => {
         }
     );
 
+
+    /*
+     * ------------------------------------
+     * SOLICITAR LISTA DE SALAS
+     * ------------------------------------
+     */
+
     socket.on(
         "requestRoomList",
         () => {
+
             sendRoomList();
         }
     );
@@ -608,7 +624,6 @@ io.on("connection", (socket) => {
 
 
             if (!player.roomId) {
-
                 return;
             }
 
@@ -724,7 +739,8 @@ io.on("connection", (socket) => {
                 if (player.roomId) {
 
                     leaveRoom(
-                        socket.id
+                        socket.id,
+                        true
                     );
                 }
 
@@ -816,10 +832,14 @@ function addPlayerToRoom(
 
 /*
  * Eliminar jugador de una sala.
+ *
+ * silent = true cuando el jugador
+ * se desconectó completamente.
  */
 
 function leaveRoom(
-    socketId
+    socketId,
+    silent = false
 ) {
 
     const player =
@@ -846,14 +866,46 @@ function leaveRoom(
         rooms.get(roomId);
 
 
+    /*
+     * Primero quitamos la referencia
+     * de la sala al jugador.
+     */
+
     player.roomId =
         null;
 
 
+    /*
+     * Si la sala ya no existe,
+     * simplemente avisamos al cliente
+     * si sigue conectado.
+     */
+
     if (!room) {
+
+        if (!silent) {
+
+            const socket =
+                io.sockets.sockets.get(
+                    socketId
+                );
+
+
+            if (socket) {
+
+                socket.emit(
+                    "leftRoom"
+                );
+            }
+        }
+
         return;
     }
 
+
+    /*
+     * Eliminar jugador de la sala.
+     */
 
     room.players =
         room.players.filter(
@@ -878,11 +930,11 @@ function leaveRoom(
 
     /*
      * Si el host sale, cerramos
-     * la sala por ahora.
+     * la sala.
      *
-     * Más adelante podremos
-     * implementar transferencia
-     * de host si lo deseas.
+     * Esto será reemplazado más adelante
+     * cuando implementemos la gestión
+     * completa del host.
      */
 
     if (
@@ -895,6 +947,22 @@ function leaveRoom(
         );
 
         return;
+    }
+
+
+    /*
+     * Avisar al jugador que salió
+     * solamente si sigue conectado.
+     */
+
+    if (
+        !silent &&
+        socket
+    ) {
+
+        socket.emit(
+            "leftRoom"
+        );
     }
 
 
@@ -916,6 +984,10 @@ function leaveRoom(
         return;
     }
 
+
+    /*
+     * Actualizar al resto de jugadores.
+     */
 
     sendRoomState(
         room
