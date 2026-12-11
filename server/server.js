@@ -10,13 +10,20 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 
 // --------------------------------------------------
-// CONFIGURACIÓN BÁSICA
+// CONFIGURACIÓN
 // --------------------------------------------------
 
 app.use(express.json());
 
 const publicPath = path.join(__dirname, "..", "public");
+
 app.use(express.static(publicPath));
+
+// --------------------------------------------------
+// INFORMACIÓN TEMPORAL DE CONEXIONES
+// --------------------------------------------------
+
+const connectedPlayers = new Map();
 
 // --------------------------------------------------
 // RUTA PRINCIPAL
@@ -27,14 +34,15 @@ app.get("/", (req, res) => {
 });
 
 // --------------------------------------------------
-// RUTA DE COMPROBACIÓN DEL SERVIDOR
+// COMPROBACIÓN DEL SERVIDOR
 // --------------------------------------------------
 
 app.get("/health", (req, res) => {
     res.json({
         ok: true,
         project: "Adivina Quien Coso Soy",
-        server: "online"
+        server: "online",
+        connectedPlayers: connectedPlayers.size
     });
 });
 
@@ -43,20 +51,89 @@ app.get("/health", (req, res) => {
 // --------------------------------------------------
 
 io.on("connection", (socket) => {
-    console.log(`Jugador conectado: ${socket.id}`);
+
+    console.log(`Nueva conexión: ${socket.id}`);
+
+    // ----------------------------------------------
+    // REGISTRAR JUGADOR
+    // ----------------------------------------------
+
+    socket.on("registerPlayer", (playerName) => {
+
+        if (typeof playerName !== "string") {
+            return;
+        }
+
+        const name = playerName.trim();
+
+        if (!name || name.length > 20) {
+            return;
+        }
+
+        connectedPlayers.set(socket.id, {
+            socketId: socket.id,
+            name: name
+        });
+
+        console.log(
+            `Jugador registrado: ${name} (${socket.id})`
+        );
+
+        broadcastPlayers();
+    });
+
+    // ----------------------------------------------
+    // DESCONEXIÓN
+    // ----------------------------------------------
 
     socket.on("disconnect", () => {
-        console.log(`Jugador desconectado: ${socket.id}`);
+
+        const player = connectedPlayers.get(socket.id);
+
+        if (player) {
+
+            console.log(
+                `Jugador desconectado: ${player.name} (${socket.id})`
+            );
+
+            connectedPlayers.delete(socket.id);
+
+            broadcastPlayers();
+        } else {
+
+            console.log(
+                `Conexión desconectada: ${socket.id}`
+            );
+        }
     });
 });
+
+// --------------------------------------------------
+// ENVIAR LISTA DE JUGADORES
+// --------------------------------------------------
+
+function broadcastPlayers() {
+
+    const players = Array.from(
+        connectedPlayers.values()
+    ).map((player) => ({
+        socketId: player.socketId,
+        name: player.name
+    }));
+
+    io.emit("playersUpdated", players);
+}
 
 // --------------------------------------------------
 // INICIAR SERVIDOR
 // --------------------------------------------------
 
 server.listen(PORT, () => {
+
     console.log("----------------------------------------");
     console.log("Adivina Quien Coso Soy");
+    console.log("----------------------------------------");
     console.log(`Servidor iniciado en el puerto ${PORT}`);
     console.log("----------------------------------------");
+
 });
