@@ -161,6 +161,13 @@ io.on("connection", (socket) => {
         }
     );
 
+    socket.on(
+        "requestRoomList",
+        () => {
+            sendRoomList();
+        }
+    );
+
 
     /*
      * ------------------------------------
