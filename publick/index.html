@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Adivina Quien Coso Soy</title>
+
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+
+    <main class="main-container">
+
+        <section class="welcome-card">
+
+            <h1>Adivina Quien Coso Soy</h1>
+
+            <p class="subtitle">
+                Juego multijugador
+            </p>
+
+            <div class="name-section">
+
+                <label for="playerName">
+                    Nombre
+                </label>
+
+                <input
+                    id="playerName"
+                    type="text"
+                    maxlength="20"
+                    autocomplete="nickname"
+                    placeholder="Escribe tu nombre"
+                >
+
+                <button id="saveNameButton">
+                    Guardar
+                </button>
+
+                <p id="nameStatus" class="status"></p>
+
+            </div>
+
+            <div class="main-buttons">
+
+                <button
+                    id="createRoomButton"
+                    class="primary-button"
+                >
+                    Crear sala
+                </button>
+
+                <button
+                    id="joinRoomButton"
+                    class="secondary-button"
+                >
+                    Unirse a sala
+                </button>
+
+            </div>
+
+            <p id="serverStatus" class="server-status">
+                Conectando con el servidor...
+            </p>
+
+        </section>
+
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/app.js"></script>
+
+</body>
+</html>
